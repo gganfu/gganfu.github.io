@@ -1,0 +1,2619 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important} body{margin:0} img{max-width:100%}</style>
+<title>쓸데없음 관리공단</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a fictional government form — stamped header, numbered "민원" sections stacked on ruled paper */
+:root {
+  --paper: #eef1e8;
+  --sheet: #f8faf3;
+  --ink: #1f2a22;
+  --muted: #5d6b60;
+  --rule: #c9d2c3;
+  --stamp: #c8322b;
+  --accent: #2f6b4f;
+  --display: "Black Han Sans", "IBM Plex Sans KR", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #151b17; --sheet: #1c241f; --ink: #e3eadf; --muted: #9aa89c;
+    --rule: #34413a; --stamp: #ff6b5e; --accent: #7cc6a0; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #151b17; --sheet: #1c241f; --ink: #e3eadf; --muted: #9aa89c;
+  --rule: #34413a; --stamp: #ff6b5e; --accent: #7cc6a0; color-scheme: dark;
+}
+body {
+  background: var(--paper); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 64px;
+}
+.wrap { max-width: 760px; margin: 0 auto; display: grid; gap: 20px; }
+header { position: relative; border-bottom: 3px double var(--ink); padding-bottom: 18px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+h1 { font-family: var(--display); font-weight: 400; font-size: clamp(36px, 8vw, 64px); line-height: 1.05; margin: 6px 0 8px; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 52ch; margin: 0; }
+.seal {
+  position: absolute; right: 0; top: 0; width: 96px; height: 96px; border: 3px solid var(--stamp); border-radius: 50%;
+  color: var(--stamp); font-family: var(--display); display: grid; place-items: center; text-align: center;
+  font-size: 15px; line-height: 1.15; transform: rotate(-14deg); opacity: .85;
+}
+@media (max-width: 560px) { .seal { position: static; margin-top: 12px; width: 80px; height: 80px; font-size: 13px; } }
+
+section { background: var(--sheet); border: 1px solid var(--rule); padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.sec-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.form-no { font-family: var(--mono); font-size: 12px; color: var(--stamp); border: 1px solid var(--stamp); padding: 0 6px; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 24px; margin: 0; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+
+button {
+  font: 600 15px var(--body); color: var(--sheet); background: var(--ink); border: 0; padding: 10px 18px; cursor: pointer;
+  transition: transform .15s;
+}
+button:hover { transform: translateY(-1px); }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.danger { background: var(--stamp); }
+.out { font-family: var(--mono); font-size: 14px; min-height: 1.6em; }
+
+/* time counter */
+.meter { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.cell { background: var(--sheet); padding: 12px; }
+.cell b { display: block; font-family: var(--mono); font-size: 22px; font-variant-numeric: tabular-nums; }
+.cell span { font-size: 12px; color: var(--muted); }
+
+/* runaway */
+.arena { position: relative; height: 180px; border: 1px dashed var(--rule); overflow: hidden; }
+#runaway { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: left .18s ease-out, top .18s ease-out; }
+
+/* progress */
+.bar { height: 22px; border: 1px solid var(--ink); background: var(--paper); }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; }
+
+/* bubble wrap */
+.bubbles { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 6px; }
+.bubble {
+  aspect-ratio: 1; max-width: 100%; border-radius: 50%; padding: 0; background: var(--paper);
+  border: 1px solid var(--rule); box-shadow: inset -3px -3px 6px rgba(0,0,0,.08), inset 3px 3px 6px rgba(255,255,255,.35);
+}
+.bubble.popped { box-shadow: none; background: var(--rule); transform: scale(.85); cursor: default; }
+
+/* ticket */
+.ticket-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.ticket { font-family: var(--mono); border: 1px dashed var(--ink); padding: 10px 16px; font-variant-numeric: tabular-nums; }
+.ticket b { font-size: 26px; display: block; }
+
+/* eyes */
+.eyes { display: flex; gap: 14px; justify-content: center; padding: 8px 0; }
+.eye { width: 64px; height: 64px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink); position: relative; }
+.pupil { width: 22px; height: 22px; border-radius: 50%; background: var(--ink); position: absolute; left: 21px; top: 21px; }
+
+/* terms */
+.terms { display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.terms label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; }
+.terms input { margin-top: 5px; accent-color: var(--accent); }
+
+input[type=range] { width: 100%; accent-color: var(--stamp); }
+input[type=number], input[type=text] {
+  font: 15px var(--mono); padding: 8px 10px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); width: 7em;
+}
+.calc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.memo { font-family: var(--mono); font-size: 13px; white-space: pre-wrap; border: 1px solid var(--rule); background: var(--paper); padding: 14px; min-height: 4em; }
+.wrap { transition: transform .4s; }
+
+/* grow button */
+#grow { max-width: 100%; white-space: normal; transition: font-size .2s, padding .2s; }
+
+/* elevator */
+.floors { display: flex; gap: 6px; flex-wrap: wrap; }
+.floors button { width: 48px; padding: 10px 0; font-family: var(--mono); }
+.floor-display { font-family: var(--mono); font-size: 40px; font-variant-numeric: tabular-nums; border: 1px solid var(--ink); background: var(--ink); color: var(--accent); padding: 4px 18px; display: inline-block; }
+
+/* switches */
+.switches { display: grid; grid-template-columns: repeat(3, 56px); gap: 8px; }
+.sw { width: 56px; height: 56px; padding: 0; background: var(--paper); border: 2px solid var(--ink); color: var(--ink); font-family: var(--mono); font-size: 12px; }
+.sw.on { background: var(--accent); color: var(--sheet); }
+
+/* password rules */
+.rules { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; font-size: 14px; }
+.rules li.ok { color: var(--accent); }
+.rules li.bad { color: var(--stamp); }
+#pw { width: 100%; max-width: 320px; }
+
+/* reaction */
+.react { height: 120px; border: 1px solid var(--ink); display: grid; place-items: center; font-family: var(--display); font-size: 22px; cursor: pointer; background: var(--paper); user-select: none; }
+.react.go { background: var(--accent); color: var(--sheet); }
+.react:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* stamp mode */
+.stamp-mark {
+  position: absolute; z-index: 50; pointer-events: none; border: 3px solid var(--stamp); color: var(--stamp); border-radius: 50%;
+  width: 72px; height: 72px; display: grid; place-items: center; font-family: var(--display); font-size: 14px; opacity: .8;
+}
+
+/* chat */
+.chat { display: grid; gap: 8px; }
+.bubble-msg { max-width: 85%; padding: 8px 12px; font-size: 14px; line-height: 1.5; }
+.bubble-msg.them { background: var(--paper); border: 1px solid var(--rule); justify-self: start; }
+.bubble-msg.me { background: var(--accent); color: var(--sheet); justify-self: end; }
+.bubble-msg small { display: block; font-family: var(--mono); font-size: 11px; opacity: .7; }
+
+/* invisible button */
+.hide-arena { position: relative; height: 140px; border: 1px dashed var(--rule); }
+#ghost { position: absolute; opacity: 0; padding: 14px 22px; }
+#ghost:focus-visible { opacity: .3; }
+
+/* paper plane */
+.plane-arena { position: relative; height: 70px; overflow: hidden; border-bottom: 1px solid var(--rule); }
+.plane { position: absolute; left: 0; bottom: 6px; font-size: 26px; animation: fly 2.4s ease-in forwards; }
+@keyframes fly { 0% { transform: translate(0, 0) rotate(0) } 60% { transform: translate(60vw, -30px) rotate(-8deg) } 100% { transform: translate(110vw, -80px) rotate(10deg) } }
+
+/* experience overlay — deliberately single-look scenes */
+.exp { position: fixed; inset: 0; z-index: 200; overflow: hidden; color: #fff; font-family: var(--body); }
+.exp-stage { position: absolute; inset: 0; transition: background 1.2s; }
+.exp-stage.sky { background: linear-gradient(#5fb2ff, #bfe4ff); }
+.exp-stage.field { background: linear-gradient(#7fc4ff 0 62%, #6dbb5a 62%); }
+.exp-stage.space { background: radial-gradient(circle at 50% 50%, #1a1f4a, #05060f); }
+.exp-stage.home { background: linear-gradient(#f4c18a, #e58a6a); }
+.exp-ui {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; gap: 10px; justify-items: center; text-align: center;
+  padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(22px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(transparent, rgba(0,0,0,.55) 35%);
+}
+.exp-caption { font-family: var(--display); font-size: clamp(20px, 4.5vw, 30px); line-height: 1.3; max-width: 30ch; text-wrap: balance; text-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.exp-ui button { background: #fff; color: #1f2a22; }
+#exp-close {
+  position: absolute; z-index: 6; top: calc(12px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
+  background: rgba(0,0,0,.45); color: #fff; font-size: 13px; padding: 8px 12px;
+}
+.fall { position: absolute; top: -60px; font-size: 44px; cursor: pointer; user-select: none; animation: drop linear forwards; z-index: 2; }
+@keyframes drop { to { transform: translateY(calc(100vh + 120px)) rotate(540deg); } }
+.munch { position: absolute; z-index: 3; font-family: var(--display); font-size: 22px; pointer-events: none; animation: rise .8s ease-out forwards; text-shadow: 0 2px 6px rgba(0,0,0,.4); }
+@keyframes rise { to { transform: translateY(-50px); opacity: 0; } }
+.ele { position: absolute; top: 46%; left: 110%; font-size: clamp(90px, 22vw, 160px); transform: translate(-50%, -50%) scaleX(-1); transition: left 2.5s ease-out; z-index: 2; line-height: 1; }
+.rider { position: absolute; font-size: .4em; left: 38%; top: -28%; transform: scaleX(-1); }
+.ele.flying { left: 50% !important; top: 42%; animation: bob 1.2s ease-in-out infinite; transition: none; }
+@keyframes bob { 50% { transform: translate(-50%, -60%) scaleX(-1) rotate(-6deg); } }
+.star { position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; z-index: 1; }
+.star.streak { animation: streak .5s linear infinite; }
+@keyframes streak { from { transform: translateY(-20vh) scaleY(1); } to { transform: translateY(120vh) scaleY(12); } }
+.planet { position: absolute; left: 50%; font-size: 220px; line-height: 1; transform: translateX(-50%); z-index: 1; transition: all 3s ease-in-out; }
+.dist { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; opacity: .9; }
+.exp .chat { width: min(520px, 100%); margin: 0 auto; }
+.exp .bubble-msg.them { background: #fff; color: #1f2a22; border: 0; }
+.exp .bubble-msg.me { background: #2f6b4f; color: #fff; }
+.exp-story { position: absolute; inset: 0; display: grid; place-items: center; z-index: 2; padding: 80px max(16px, env(safe-area-inset-right, 0px)) 180px max(16px, env(safe-area-inset-left, 0px)); overflow-y: auto; }
+@media (prefers-reduced-motion: reduce) { .fall { animation-duration: 6s !important; } .ele.flying, .star.streak { animation: none; } }
+
+/* scratch lottery */
+.lotto { position: relative; width: 280px; max-width: 100%; height: 120px; border: 1px solid var(--ink); }
+.lotto-under { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--display); font-size: 20px; color: var(--stamp); padding: 8px; }
+#lotto-cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+
+/* portrait */
+.photo-row { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+#face { width: 150px; height: 190px; border: 1px solid var(--ink); background: var(--paper); max-width: 100%; }
+
+/* meditation */
+#meditate { touch-action: none; user-select: none; }
+
+/* clock */
+.clock { font-family: var(--mono); font-size: 32px; font-variant-numeric: tabular-nums; }
+
+/* quake */
+.quake { animation: quake .12s linear infinite; }
+@keyframes quake { 0% { translate: 0 0 } 25% { translate: -6px 3px } 50% { translate: 5px -4px } 75% { translate: -3px -2px } 100% { translate: 4px 3px } }
+@media (prefers-reduced-motion: reduce) { .quake { animation: none; } }
+
+/* rock pet */
+.rock { font-size: 64px; line-height: 1; display: inline-block; transition: transform .3s; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+
+/* cat */
+.cat-zone { height: 140px; border: 1px dashed var(--rule); display: grid; place-items: center; font-size: 80px; cursor: grab; user-select: none; touch-action: none; }
+.cat-zone.angry { animation: quake .1s linear 4; }
+
+/* lotto balls */
+.balls { display: flex; gap: 8px; flex-wrap: wrap; }
+.ball { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-weight: 600; background: var(--accent); color: var(--sheet); }
+
+/* echo */
+.echoes { display: grid; gap: 2px; font-family: var(--mono); }
+
+/* spin button */
+#spin { transition: transform .3s; }
+
+/* paint */
+.swatch { width: 100%; height: 70px; border: 1px solid var(--ink); background: var(--paper); transition: background .4s; }
+input[type=color] { width: 56px; height: 40px; padding: 0; border: 1px solid var(--ink); background: var(--paper); }
+
+/* gravity */
+h2 { transition: transform .6s cubic-bezier(.5, 1.8, .6, 1); }
+
+/* queue */
+.queue { display: flex; gap: 2px; flex-wrap: wrap; font-size: 26px; line-height: 1; align-items: flex-end; }
+.queue .me { outline: 2px solid var(--stamp); outline-offset: 2px; }
+.queue .desk { font-size: 30px; }
+
+/* diary */
+textarea { font: 14px var(--body); width: 100%; min-height: 90px; padding: 10px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink); resize: vertical; }
+
+/* fake buttons */
+.fakes { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.fakes button { padding: 8px 0; font-size: 13px; }
+
+/* canvases */
+.wide-cv { width: 100%; max-width: 100%; height: auto; border: 1px solid var(--ink); background: var(--paper); display: block; }
+#stars-cv { cursor: crosshair; }
+
+/* dice & coin */
+.big-glyph { font-size: 56px; line-height: 1; display: inline-block; transition: transform .5s; }
+
+/* rain */
+.rain-layer { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+.drop { position: absolute; top: -40px; font-size: 24px; animation: drop linear forwards; }
+
+/* piano */
+.keys { display: flex; gap: 3px; flex-wrap: wrap; }
+.keys button { width: 40px; height: 90px; padding: 0; background: var(--sheet); color: var(--ink); border: 1px solid var(--ink); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-family: var(--mono); font-size: 12px; }
+.keys button.on { background: var(--accent); color: var(--sheet); }
+
+/* stars rating */
+.rate { display: flex; gap: 4px; }
+.rate button { background: transparent; color: var(--stamp); font-size: 30px; padding: 0 2px; }
+
+/* empty box */
+.empty-box { height: 120px; border: 1px solid var(--rule); background: var(--paper); }
+
+/* black hole & flip */
+.wrap > section { transition: scale .9s ease-in, opacity .9s ease-in, rotate .9s ease-in; }
+.wrap.sucked > section { scale: .05; opacity: 0; rotate: 200deg; }
+.wrap.sucked > section.hole { scale: 1; opacity: 1; rotate: 0deg; }
+.wrap { transition: transform .4s, rotate .8s; }
+.wrap.flipped { rotate: 180deg; }
+
+/* spinner */
+.spinner { width: 34px; height: 34px; border: 4px solid var(--rule); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* plant */
+.plant { font-size: 60px; line-height: 1; }
+
+/* sleep overlay */
+.sleep { position: fixed; inset: 0; z-index: 150; background: #05070a; color: #8fa3b8; display: grid; place-items: center; font-family: var(--display); font-size: 32px; opacity: 0; transition: opacity 3s; cursor: pointer; text-align: center; padding: 16px; }
+.sleep.on { opacity: .94; }
+
+/* hotdog cursor */
+.hotdog-cursor, .hotdog-cursor * { cursor: var(--hd-cursor), auto !important; }
+
+/* cookie */
+#cookie { font-size: 56px; background: transparent; padding: 0; line-height: 1; }
+#cookie:active { transform: scale(.9); }
+
+/* pinwheel */
+.pinwheel { font-size: 70px; display: inline-block; line-height: 1; }
+
+/* credits */
+.credits { height: 180px; overflow: hidden; border: 1px solid var(--ink); background: var(--ink); color: var(--sheet); position: relative; }
+.credits-roll { position: absolute; left: 0; right: 0; text-align: center; font-size: 14px; line-height: 2; animation: roll 30s linear infinite; }
+.credits-roll b { font-family: var(--display); font-weight: 400; font-size: 18px; display: block; margin-top: 12px; }
+@keyframes roll { from { top: 100%; } to { top: -100%; transform: translateY(-100%); } }
+@media (prefers-reduced-motion: reduce) { .credits { overflow-y: auto; } .credits-roll { position: static; animation: none; } }
+
+/* confetti */
+.confetti { position: absolute; top: -20px; width: 10px; height: 14px; animation: drop linear forwards; }
+.section-100 { border: 3px double var(--stamp); }
+
+/* subscribe popup */
+.overlay {
+  position: fixed; inset: 0; z-index: 100; background: rgba(10, 14, 11, .78); display: grid; place-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+}
+.popup { background: var(--sheet); border: 3px solid var(--stamp); width: min(560px, 100%); padding: 24px; display: grid; gap: 14px; text-align: center; }
+.popup h3 { font-family: var(--display); font-weight: 400; font-size: clamp(34px, 9vw, 56px); color: var(--stamp); margin: 0; line-height: 1.1; animation: shake .6s infinite; }
+@keyframes shake { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) scale(1.04) } }
+.exit-arena { position: relative; height: 200px; border: 1px dashed var(--rule); overflow: hidden; }
+#exit { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: left .15s ease-out, top .15s ease-out; background: var(--muted); }
+#exit.free { background: var(--accent); }
+.sub-btn {
+  display: inline-block; background: var(--stamp); color: #fff; font: 600 18px var(--body); padding: 12px 28px;
+  text-decoration: none; border-radius: 999px; transition: transform .15s;
+}
+.sub-btn:hover { transform: scale(1.05); }
+.sub-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+#countdown { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .popup h3 { animation: none; } }
+
+footer { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: center; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">민원 접수 번호 0000-0000 · 처리 기한 없음</div>
+    <h1>쓸데없음<br>관리공단</h1>
+    <p class="lede">본 공단은 국민 여러분의 소중한 시간을 아무 의미 없이 소모시켜 드리기 위해 설립되었습니다. 아래 민원 창구를 자유롭게 이용하십시오. 어떤 민원도 해결되지 않습니다.</p>
+    <div class="seal">무의미<br>인증</div>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제1호</span><h2>낭비 시간 측정기</h2></div>
+    <p class="note">이 페이지를 연 순간부터 자동으로 측정됩니다. 멈출 방법은 창을 닫는 것뿐입니다.</p>
+    <div class="meter">
+      <div class="cell"><b id="t-sec">0.0</b><span>초 낭비함</span></div>
+      <div class="cell"><b id="t-earth">0</b><span>km, 그동안 지구가 공전한 거리</span></div>
+      <div class="cell"><b id="t-ramen">0.00</b><span>개, 끓일 수 있었던 라면 (4분 기준)</span></div>
+      <div class="cell"><b id="t-blink">0</b><span>번, 대략 깜빡인 눈</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제2호</span><h2>절대 누르지 마시오</h2></div>
+    <p class="note">공단은 이 버튼을 누르지 말 것을 강력히 권고합니다.</p>
+    <div><button class="danger" id="nope">누르지 마시오</button></div>
+    <div class="out" id="nope-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제3호</span><h2>민원 접수 버튼</h2></div>
+    <p class="note">민원을 접수하려면 아래 버튼을 클릭하십시오. 담당 버튼이 협조하지 않을 수 있습니다.</p>
+    <div class="arena" id="arena"><button id="runaway">민원 접수</button></div>
+    <div class="out" id="run-out" aria-live="polite">도주 횟수: 0회</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제4호</span><h2>아무것도 아닌 것 다운로드</h2></div>
+    <p class="note">총 0바이트의 아무것도 아닌 것을 내려받는 중입니다.</p>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="out" id="bar-out">0.000000%</div>
+    <div><button id="enter" hidden>들어가기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제5호</span><h2>오늘의 쓸데없는 운세</h2></div>
+    <div><button id="fortune">운세 발급</button></div>
+    <div class="out" id="fortune-out" aria-live="polite">발급 대기 중</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제6호</span><h2>공공 뽁뽁이</h2></div>
+    <p class="note" id="pop-note">남은 뽁뽁이 60개. 다 터뜨려도 아무 일도 일어나지 않습니다.</p>
+    <div class="bubbles" id="bubbles"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제7호</span><h2>번호표 발급기</h2></div>
+    <p class="note">번호표를 뽑으면 순서대로 호출합니다. 호출 순서는 공단 사정에 따라 거꾸로 갈 수 있습니다.</p>
+    <div class="ticket-row">
+      <button id="take">번호표 뽑기</button>
+      <div class="ticket"><span class="note">내 번호</span><b id="my-no">—</b></div>
+      <div class="ticket"><span class="note">현재 호출</span><b id="now-no">0012</b></div>
+    </div>
+    <div class="out" id="ticket-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제8호</span><h2>감시 담당 직원</h2></div>
+    <p class="note">공단 직원이 귀하의 마우스를 성실히 지켜봅니다. 지켜보기만 합니다.</p>
+    <div class="eyes"><div class="eye"><div class="pupil"></div></div><div class="eye"><div class="pupil"></div></div></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제9호</span><h2>이용 약관 동의</h2></div>
+    <p class="note">모든 약관에 동의하시면 다음 단계로 넘어갑니다. 다음 단계는 약관 동의입니다.</p>
+    <div class="terms" id="terms"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제10호</span><h2>고객 만족도 조사</h2></div>
+    <label for="sat" class="note">오늘 공단 이용이 얼마나 무의미하셨습니까?</label>
+    <input type="range" id="sat" min="0" max="100" value="50">
+    <div class="out" id="sat-out">응답: 50점</div>
+    <div><button id="sat-send">제출</button></div>
+    <div class="out" id="sat-res" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제11호</span><h2>공단 공식 박수 서비스</h2></div>
+    <p class="note">아무 일도 안 한 귀하를 위해 박수를 보내 드립니다.</p>
+    <div><button id="clap">박수 요청</button></div>
+    <div class="out" id="clap-out" aria-live="polite">누적 박수 0회 · 실제 소리는 나지 않습니다</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제12호</span><h2>공단 공인 계산기</h2></div>
+    <p class="note">정확도보다 분위기를 중시합니다.</p>
+    <div class="calc-row">
+      <input type="number" id="ca" value="2" aria-label="첫 번째 수">
+      <span>+</span>
+      <input type="number" id="cb" value="2" aria-label="두 번째 수">
+      <button id="calc">계산</button>
+    </div>
+    <div class="out" id="calc-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제13호</span><h2>페이지 수평 조정</h2></div>
+    <p class="note">페이지가 기울어져 보이시면 아래 버튼으로 바로잡으십시오.</p>
+    <div class="calc-row"><button id="tilt">수평 맞추기</button><button id="untilt">원상 복구</button></div>
+    <div class="out" id="tilt-out" aria-live="polite">현재 기울기 0.0°</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제14호</span><h2>공문 자동 작성기</h2></div>
+    <p class="note">아무 데도 발송되지 않는 공문을 정성껏 작성해 드립니다.</p>
+    <div><button id="memo-btn">공문 작성</button></div>
+    <div class="memo" id="memo" aria-live="polite">작성된 공문이 없습니다.</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제15호</span><h2>버튼 누르기 대회</h2></div>
+    <p class="note">10초 동안 버튼을 최대한 많이 누르십시오. 상품은 없습니다.</p>
+    <div class="calc-row"><button id="race">시작</button><span class="out" id="race-out">기록 없음</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제16호</span><h2>성장하는 버튼</h2></div>
+    <p class="note">이 버튼은 눌릴 때마다 조금씩 성장합니다. 성장해서 무엇이 되는지는 아무도 모릅니다.</p>
+    <div><button id="grow">누르면 커짐</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제17호</span><h2>공단 엘리베이터</h2></div>
+    <p class="note">원하는 층을 누르십시오. 엘리베이터는 자기가 가고 싶은 층으로 갑니다.</p>
+    <div class="calc-row"><span class="floor-display" id="floor">1</span><span class="out" id="floor-out">1층입니다.</span></div>
+    <div class="floors" id="floors"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제18호</span><h2>공단 자판기</h2></div>
+    <p class="note">동전을 넣고 음료를 고르십시오. 투입 금액은 공단 운영비로 사용됩니다.</p>
+    <div class="calc-row">
+      <button id="coin">100원 넣기</button>
+      <span class="out" id="coin-out">투입 금액 0원</span>
+    </div>
+    <div class="calc-row">
+      <button class="drink" data-n="커피">커피 500원</button>
+      <button class="drink" data-n="사이다">사이다 700원</button>
+      <button class="drink" data-n="공기">공기 0원</button>
+    </div>
+    <div class="out" id="vend-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제19호</span><h2>가짜 비밀번호 만들기</h2></div>
+    <p class="note">아무 데도 쓰이지 않는 비밀번호입니다. 진짜 비밀번호는 넣지 마십시오.</p>
+    <input type="text" id="pw" placeholder="아무거나 입력" autocomplete="off" aria-label="가짜 비밀번호">
+    <ul class="rules" id="rules"></ul>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제20호</span><h2>아무것도 아닌 스위치판</h2></div>
+    <p class="note">스위치 하나를 누르면 옆 스위치들도 같이 바뀝니다. 모두 켜도 아무것도 켜지지 않습니다.</p>
+    <div class="switches" id="switches"></div>
+    <div class="out" id="sw-out" aria-live="polite">켜진 스위치 0개</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제21호</span><h2>공단 직원 임명</h2></div>
+    <p class="note">이름을 입력하시면 즉시 공단 직원으로 임명됩니다. 급여는 없습니다.</p>
+    <div class="calc-row">
+      <input type="text" id="name" placeholder="이름" style="width: 10em" aria-label="이름">
+      <button id="appoint">임명</button>
+    </div>
+    <div class="out" id="appoint-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제22호</span><h2>공단 기상청</h2></div>
+    <div><button id="weather">내일 날씨 예보</button></div>
+    <div class="out" id="weather-out" aria-live="polite">예보 대기 중</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제23호</span><h2>반응 속도 측정</h2></div>
+    <p class="note">초록색이 되면 최대한 빨리 클릭하십시오. 결과는 언제나 같습니다.</p>
+    <div class="react" id="react" tabindex="0" role="button">눌러서 시작</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제24호</span><h2>도장 모드</h2></div>
+    <p class="note">켜면 화면 아무 곳이나 클릭할 때마다 무의미 도장이 찍힙니다.</p>
+    <div class="calc-row"><button id="stamp-toggle">도장 모드 켜기</button><button id="stamp-clear">도장 지우기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제25호</span><h2>전면 쓸데없음화</h2></div>
+    <p class="note">페이지의 모든 글자를 "쓸데없음"으로 바꿉니다. 내용상 달라지는 점은 없습니다.</p>
+    <div><button id="uselessify">전면 쓸데없음화 시행</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제26호</span><h2>친구 질문 대응 매뉴얼</h2></div>
+    <p class="note">이 사이트에서 시간을 보낸 뒤 친구가 뭐 했냐고 물으면, 공단이 공식 인증한 아래 답변을 사용하십시오.</p>
+    <div class="chat">
+      <div class="bubble-msg them"><small>친구</small>야 너 아까 뭐 했어? 연락도 안 되고</div>
+      <div class="bubble-msg me"><small>나</small>하늘에서 핫도그가 떨어지더라고. 그래서 그거 주워 먹었지.</div>
+      <div class="bubble-msg me"><small>나</small>배불러서 쉬는데 코끼리가 오길래 올라탔어.</div>
+      <div class="bubble-msg me"><small>나</small>그 코끼리가 날더라. 그래서 지구에서 지구로 날아갔다 왔어.</div>
+      <div class="bubble-msg them"><small>친구</small>…그래서 어디 갔다 온 건데?</div>
+      <div class="bubble-msg me"><small>나</small>지구.</div>
+    </div>
+    <div><button id="exp-start">체험하기</button></div>
+    <p class="note">체험에는 약 1분이 걸리며, 체험 후에도 아무것도 달라지지 않습니다.</p>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제27호</span><h2>핑계 생성기</h2></div>
+    <p class="note">핫도그 이야기가 안 통할 때 사용하십시오.</p>
+    <div><button id="excuse">핑계 생성</button></div>
+    <div class="out" id="excuse-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제28호</span><h2>공단 효과음</h2></div>
+    <p class="note">소리가 납니다. 소리 말고는 아무 일도 없습니다.</p>
+    <div class="calc-row">
+      <button class="sfx" data-s="boing">뾰옹</button>
+      <button class="sfx" data-s="down">뿌우웅</button>
+      <button class="sfx" data-s="beep">삐빅</button>
+      <button class="sfx" data-s="sad">실망</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제29호</span><h2>투명 버튼 찾기</h2></div>
+    <p class="note">이 상자 안에 투명한 버튼이 있습니다. 찾으면 투명한 상품을 드립니다.</p>
+    <div class="hide-arena" id="hide-arena"><button id="ghost">여기</button></div>
+    <div class="out" id="ghost-out" aria-live="polite">찾은 횟수 0회</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제30호</span><h2>종이비행기 민원 접수</h2></div>
+    <p class="note">민원을 종이비행기로 접어 날려 드립니다. 어디로 가는지는 바람이 정합니다.</p>
+    <div class="plane-arena" id="plane-arena"></div>
+    <div class="calc-row"><button id="plane-btn">날리기</button><span class="out" id="plane-out">날린 민원 0건 · 처리된 민원 0건</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제31호</span><h2>공단 즉석 복권</h2></div>
+    <p class="note">회색 부분을 문질러 긁으십시오. 당첨 확률은 공단 내부 규정에 따라 비공개입니다.</p>
+    <div class="lotto"><div class="lotto-under" id="lotto-res"></div><canvas id="lotto-cv" width="280" height="120" aria-label="긁는 복권"></canvas></div>
+    <div><button id="lotto-new">새 복권</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제32호</span><h2>증명사진 발급</h2></div>
+    <p class="note">카메라 없이 귀하의 얼굴을 추측해서 그려 드립니다. 닮지 않아도 유효합니다.</p>
+    <div class="photo-row">
+      <canvas id="face" width="150" height="190" aria-label="추측한 증명사진"></canvas>
+      <div style="display:grid; gap:8px"><button id="face-btn">다시 촬영</button><span class="out" id="face-out"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제33호</span><h2>10초 명상</h2></div>
+    <p class="note">버튼을 10초 동안 꾹 누르고 계십시오. 손을 떼면 처음부터 다시 시작합니다.</p>
+    <div><button id="meditate">꾹 누르기</button></div>
+    <div class="bar"><i id="med-bar"></i></div>
+    <div class="out" id="med-out" aria-live="polite">마음을 비우십시오. 이미 비어 있다면 그대로 두십시오.</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제34호</span><h2>숫자 맞히기</h2></div>
+    <p class="note">1부터 100 사이의 숫자를 맞히십시오. 정답은 가끔 이사합니다.</p>
+    <div class="calc-row"><input type="number" id="guess" min="1" max="100" value="50" aria-label="추측 숫자"><button id="guess-btn">확인</button></div>
+    <div class="out" id="guess-out" aria-live="polite">시도 0회</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제35호</span><h2>공단 표준시</h2></div>
+    <p class="note">공단의 시간은 거꾸로 흐릅니다. 업무 진척도 같은 방향입니다.</p>
+    <div class="clock" id="clock">--:--:--</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제36호</span><h2>공단 가위바위보</h2></div>
+    <div class="calc-row">
+      <button class="rps">가위</button><button class="rps">바위</button><button class="rps">보</button>
+    </div>
+    <div class="out" id="rps-out" aria-live="polite">전적 0승 0패 0무</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제37호</span><h2>지진 대피 훈련</h2></div>
+    <p class="note">훈련 버튼을 누르면 페이지가 흔들립니다. 실제로 대피하실 필요는 없습니다.</p>
+    <div><button id="quake-btn" class="danger">훈련 시작</button></div>
+    <div class="out" id="quake-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제38호</span><h2>공단 안내 책자</h2></div>
+    <div class="memo" id="book" aria-live="polite"></div>
+    <div class="calc-row"><button id="book-prev">이전</button><button id="book-next">다음</button><span class="out" id="book-page">1 / ∞</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제39호</span><h2>수분 섭취 확인</h2></div>
+    <p class="note">오늘 물을 드셨습니까?</p>
+    <div class="calc-row"><button class="water">예</button><button class="water">아니오</button><button class="water">기억 안 남</button></div>
+    <div class="out" id="water-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제40호</span><h2>"쓸데없음" 타자 연습</h2></div>
+    <p class="note">아래 칸에 "쓸데없음"을 입력하십시오. 정확히 입력하면 칸이 비워지고 1회가 기록됩니다.</p>
+    <input type="text" id="typing" placeholder="쓸데없음" autocomplete="off" style="width: 12em" aria-label="타자 입력">
+    <div class="out" id="typing-out" aria-live="polite">0회 · 타자 실력 변화 없음</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제41호</span><h2>반려돌 키우기</h2></div>
+    <p class="note">공단이 분양하는 반려돌입니다. 손이 많이 가지 않습니다. 사실 아무 손도 가지 않습니다.</p>
+    <div class="calc-row"><span class="rock" id="rock">🪨</span><span class="out" id="rock-out">돌이 가만히 있습니다.</span></div>
+    <div class="stats">
+      <div class="cell"><b id="rock-food">0</b><span>먹이 준 횟수</span></div>
+      <div class="cell"><b id="rock-walk">0</b><span>산책 횟수</span></div>
+      <div class="cell"><b>돌</b><span>현재 기분</span></div>
+    </div>
+    <div class="calc-row"><button id="rock-feed">먹이 주기</button><button id="rock-walk-btn">산책</button><button id="rock-talk">말 걸기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제42호</span><h2>칭찬 자판기</h2></div>
+    <div><button id="praise">칭찬 받기</button></div>
+    <div class="out" id="praise-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제43호</span><h2>아무것도 안 하기 실행</h2></div>
+    <p class="note">버튼을 누르면 아무것도 안 하기를 실행합니다. 신중한 결정을 위해 확인 절차를 거칩니다.</p>
+    <div id="confirm-box"><button id="confirm-start">실행</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제44호</span><h2>공단 고양이 쓰다듬기</h2></div>
+    <p class="note">마우스나 손가락으로 고양이를 문지르십시오. 기분이 언제 바뀔지는 고양이만 압니다.</p>
+    <div class="cat-zone" id="cat" aria-label="고양이">🐈</div>
+    <div class="out" id="cat-out" aria-live="polite">골골송 0초</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제45호</span><h2>공단 국어사전</h2></div>
+    <p class="note">공단이 독자적으로 정의한 낱말입니다. 표준국어대사전과는 아무 관계가 없습니다.</p>
+    <div><button id="dict-btn">낱말 찾기</button></div>
+    <div class="memo" id="dict" aria-live="polite">찾은 낱말이 없습니다.</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제46호</span><h2>공단 로또 번호 추첨</h2></div>
+    <p class="note">공정한 추첨기로 번호 6개를 뽑아 드립니다.</p>
+    <div class="balls" id="balls"></div>
+    <div class="calc-row"><button id="draw">추첨</button><span class="out" id="draw-out"></span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제47호</span><h2>공단 정리 정돈</h2></div>
+    <p class="note">공단 창구들을 깔끔하게 정리해 드립니다. 순서가 바뀌는 것은 정리의 일부입니다.</p>
+    <div class="calc-row"><button id="tidy">정리하기</button><button id="untidy">원래 순서로</button></div>
+    <div class="out" id="tidy-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제48호</span><h2>가만히 있기 대회</h2></div>
+    <p class="note">시작을 누른 뒤 마우스, 키보드, 화면을 건드리지 마십시오. 움직이면 기록이 끝납니다.</p>
+    <div class="calc-row"><button id="still-btn">대회 시작</button><span class="clock" id="still-time" style="font-size:24px">0.0초</span></div>
+    <div class="out" id="still-out" aria-live="polite">최고 기록 없음</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제49호</span><h2>공단 메아리</h2></div>
+    <p class="note">하고 싶은 말을 입력하십시오. 공단 산이 대답합니다.</p>
+    <div class="calc-row"><input type="text" id="echo-in" placeholder="야호" style="width: 12em" aria-label="외칠 말"><button id="echo-btn">외치기</button></div>
+    <div class="echoes" id="echoes" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제50호</span><h2>무반주 노래방</h2></div>
+    <p class="note">노래를 부르신 뒤(또는 안 부르신 뒤) 점수를 받으십시오. 마이크는 연결되어 있지 않습니다.</p>
+    <div><button id="karaoke">점수 확인</button></div>
+    <div class="out" id="karaoke-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제51호</span><h2>손금 보기</h2></div>
+    <p class="note">손바닥을 화면에 대십시오. 공단은 화면 너머를 볼 수 없으므로 대충 보겠습니다.</p>
+    <div><button id="palm">손금 보기</button></div>
+    <div class="out" id="palm-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제52호</span><h2>도는 버튼</h2></div>
+    <p class="note">누를 때마다 15도씩 돕니다. 360도를 돌면 처음과 같아집니다.</p>
+    <div style="padding: 20px 0"><button id="spin">돌려 주세요</button></div>
+    <div class="out" id="spin-out">0°</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제53호</span><h2>공단 벽 칠하기</h2></div>
+    <p class="note">원하는 색을 고르시면 공단 도색팀이 다른 색으로 칠해 드립니다.</p>
+    <div class="calc-row"><input type="color" id="paint-pick" value="#2f6b4f" aria-label="원하는 색"><button id="paint-btn">칠하기</button></div>
+    <div class="swatch" id="swatch"></div>
+    <div class="out" id="paint-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제54호</span><h2>제목 중력 시험</h2></div>
+    <p class="note">공단 모든 제목에 중력을 3초간 적용합니다. 제목은 다시 제자리로 돌아옵니다.</p>
+    <div><button id="gravity">중력 켜기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제55호</span><h2>공단어 번역기</h2></div>
+    <p class="note">한국어를 공단 공용어로 번역합니다. 공단어는 네 글자로 이루어져 있습니다.</p>
+    <div class="calc-row"><input type="text" id="tr-in" value="안녕하세요 반갑습니다" style="width: 16em" aria-label="번역할 문장"><button id="tr-btn">번역</button></div>
+    <div class="out" id="tr-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제56호</span><h2>공단 택배 개봉</h2></div>
+    <p class="note">귀하 앞으로 택배가 도착했습니다.</p>
+    <div class="calc-row"><span style="font-size:48px" id="box-icon">📦</span><button id="box-open">상자 열기</button></div>
+    <div class="out" id="box-out" aria-live="polite">개봉한 상자 0개</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제57호</span><h2>시간 여행 서비스</h2></div>
+    <p class="note">공단의 최신 기술로 미래로 이동합니다. 행선지는 1초 뒤입니다.</p>
+    <div><button id="travel">1초 뒤로 이동</button></div>
+    <div class="out" id="travel-out" aria-live="polite">여행 횟수 0회</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제58호</span><h2>줄 서기 체험</h2></div>
+    <p class="note">창구 앞에 줄을 서십시오. 빨간 테두리가 귀하입니다.</p>
+    <div class="queue" id="queue"></div>
+    <div class="calc-row"><button id="queue-btn">줄 서기</button><span class="out" id="queue-out"></span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제59호</span><h2>공단 앵무새</h2></div>
+    <p class="note">말을 가르쳐 주십시오. 앵무새가 열심히 따라 합니다.</p>
+    <div class="calc-row"><input type="text" id="parrot-in" placeholder="안녕" style="width: 12em" aria-label="가르칠 말"><button id="parrot-btn">가르치기</button></div>
+    <div class="out" id="parrot-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제60호</span><h2>비상 출구</h2></div>
+    <p class="note">공단에서 나가고 싶으시면 아래 출구를 이용하십시오.</p>
+    <div><button id="exit-door" class="danger">비상 출구로 나가기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제61호</span><h2>공단 비밀 일기장</h2></div>
+    <p class="note">오늘 있었던 일을 적으십시오. 공단이 안전하게 보관합니다.</p>
+    <textarea id="diary" placeholder="오늘은 하늘에서 핫도그가 떨어졌다…" aria-label="일기"></textarea>
+    <div><button id="diary-save">저장</button></div>
+    <div class="out" id="diary-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제62호</span><h2>진짜 버튼 찾기</h2></div>
+    <p class="note">이 중 하나만 진짜 버튼입니다.</p>
+    <div class="fakes" id="fakes"></div>
+    <div class="out" id="fakes-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제63호</span><h2>관람 전용 탁구</h2></div>
+    <p class="note">공단 직원 두 명이 탁구를 칩니다. 둘 다 절대 놓치지 않습니다. 조작은 불가능합니다.</p>
+    <canvas id="pong" class="wide-cv" width="600" height="220" aria-label="끝나지 않는 탁구 경기"></canvas>
+    <div class="out" id="pong-out">점수 0 : 0 · 랠리 0회</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제64호</span><h2>고집 센 음량 조절기</h2></div>
+    <p class="note">음량을 원하시는 대로 조절하십시오. 아무 소리에도 연결되어 있지 않습니다.</p>
+    <input type="range" id="vol" min="0" max="100" value="50" aria-label="음량">
+    <div class="out" id="vol-out" aria-live="polite">음량 50</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제65호</span><h2>마우스 체중계</h2></div>
+    <p class="note">마우스를 많이 움직일수록 마우스가 무거워집니다. 운동은 마우스가 아니라 귀하가 했습니다.</p>
+    <div class="clock" id="mweight">80.000 g</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제66호</span><h2>공단 구내식당</h2></div>
+    <div><button id="menu-btn">오늘의 메뉴 보기</button></div>
+    <div class="memo" id="menu" aria-live="polite">메뉴를 아직 정하지 않았습니다.</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제67호</span><h2>별자리 만들기</h2></div>
+    <p class="note">아래 밤하늘을 눌러 별을 찍으십시오. 별은 순서대로 이어집니다.</p>
+    <canvas id="stars-cv" class="wide-cv" width="600" height="220" aria-label="별자리 그리는 칸"></canvas>
+    <div class="calc-row"><button id="stars-name">이름 짓기</button><button id="stars-clear">하늘 지우기</button><span class="out" id="stars-out"></span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제68호</span><h2>하품 전염 검사</h2></div>
+    <p class="note">아래 글자를 천천히 읽으십시오. 하아아아아암.</p>
+    <div class="calc-row"><button class="yawn">하품했음</button><button class="yawn">안 했음</button><button class="yawn">지금 하는 중</button></div>
+    <div class="out" id="yawn-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제69호</span><h2>공단 분위기 쇄신</h2></div>
+    <p class="note">공단의 상징색을 무작위로 바꿉니다. 분위기만 바뀌고 업무는 그대로입니다.</p>
+    <div class="calc-row"><button id="mood">분위기 쇄신</button><button id="mood-reset">원래 분위기</button></div>
+    <div class="out" id="mood-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제70호</span><h2>더 보기</h2></div>
+    <p class="note">더 쓸데없는 것을 원하시는 분을 위한 버튼입니다.</p>
+    <div><button id="more">더</button></div>
+    <div class="out" id="more-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제71호</span><h2>공단 주사위</h2></div>
+    <div class="calc-row"><span class="big-glyph" id="dice">🎲</span><button id="dice-btn">굴리기</button></div>
+    <div class="out" id="dice-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제72호</span><h2>동전 던지기</h2></div>
+    <p class="note">고민이 있으시면 동전에게 맡기십시오. 동전도 고민 중입니다.</p>
+    <div class="calc-row"><span class="big-glyph" id="coin-g">🪙</span><button id="coin-flip">던지기</button></div>
+    <div class="out" id="coin-flip-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제73호</span><h2>공단 성격 유형 검사</h2></div>
+    <p class="note">질문 하나로 귀하의 성격을 완벽하게 분석합니다.</p>
+    <p class="out">Q. 지금 이 사이트를 보고 계십니까?</p>
+    <div class="calc-row"><button class="mbti">예</button><button class="mbti">아니오</button></div>
+    <div class="memo" id="mbti-out" aria-live="polite">검사 대기 중</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제74호</span><h2>아무 일 없음 알람</h2></div>
+    <p class="note">정한 시간이 지나면 아무 일도 없다는 사실을 알려 드립니다.</p>
+    <div class="calc-row"><input type="number" id="alarm-sec" value="10" min="1" max="3600" aria-label="초"><span>초 뒤</span><button id="alarm-btn">알람 설정</button></div>
+    <div class="out" id="alarm-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제75호</span><h2>인공 강우</h2></div>
+    <p class="note">공단 기상청이 화면에 비를 내립니다. 화면은 젖지 않습니다.</p>
+    <div class="calc-row"><button class="rain" data-e="💧">비</button><button class="rain" data-e="❄️">눈</button><button class="rain" data-e="🌭">핫도그</button><button class="rain" data-e="🐘">코끼리</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제76호</span><h2>공단 상식 퀴즈</h2></div>
+    <p class="out" id="quiz-q"></p>
+    <div class="calc-row" id="quiz-a"></div>
+    <div class="out" id="quiz-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제77호</span><h2>공단 피아노</h2></div>
+    <p class="note">건반을 누르거나 키보드 A~K를 누르십시오. 조율은 하지 않았습니다.</p>
+    <div class="keys" id="keys"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제78호</span><h2>소리 지르기 대행</h2></div>
+    <p class="note">공단이 귀하 대신 소리를 질러 드립니다. 누를수록 길어집니다.</p>
+    <div><button id="shout">대신 질러 주세요</button></div>
+    <div class="out" id="shout-out" aria-live="polite" style="overflow-wrap: anywhere"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제79호</span><h2>공단 평가하기</h2></div>
+    <p class="note">공단 서비스를 평가해 주십시오. 모든 의견은 소중하게 보정됩니다.</p>
+    <div class="rate" id="rate"></div>
+    <div class="out" id="rate-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제80호</span><h2>빈칸</h2></div>
+    <p class="note">아래는 공단이 정성껏 비워 둔 칸입니다. 감상하십시오.</p>
+    <div class="empty-box" id="empty-box"></div>
+    <div class="out" id="empty-out">감상 시간 0초</div>
+  </section>
+
+  <section class="hole">
+    <div class="sec-head"><span class="form-no">서식 제81호</span><h2>공단 블랙홀</h2></div>
+    <p class="note">공단의 모든 창구를 블랙홀로 빨아들입니다. 이 창구만 남습니다. 3초 뒤 모두 돌아옵니다.</p>
+    <div><button id="hole-btn" class="danger">빨아들이기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제82호</span><h2>영원한 로딩</h2></div>
+    <div class="calc-row"><div class="spinner"></div><span class="out" id="load-tip">로딩 중…</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제83호</span><h2>사직서 제출</h2></div>
+    <p class="note">공단을 그만두고 싶으시면 사유를 적어 제출하십시오.</p>
+    <div class="calc-row"><input type="text" id="resign-in" placeholder="사직 사유" style="width: 16em" aria-label="사직 사유"><button id="resign-btn">제출</button></div>
+    <div class="out" id="resign-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제84호</span><h2>공단 화분</h2></div>
+    <p class="note">물을 주면 자랍니다. 자라서 무엇이 되는지는 물의 양에 달렸습니다.</p>
+    <div class="calc-row"><span class="plant" id="plant">🌱</span><button id="water-btn">물 주기</button></div>
+    <div class="out" id="plant-out" aria-live="polite">물 준 횟수 0회</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제85호</span><h2>관점 전환 서비스</h2></div>
+    <p class="note">세상을 다른 관점에서 볼 수 있도록 페이지를 5초간 뒤집어 드립니다.</p>
+    <div><button id="flip-btn">관점 전환</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제86호</span><h2>공단 뽑기 기계</h2></div>
+    <p class="note">1회 무료. 2회도 무료. 전부 무료입니다. 받는 것도 그 정도입니다.</p>
+    <div><button id="gacha">뽑기</button></div>
+    <div class="out" id="gacha-out" aria-live="polite"></div>
+    <div class="note" id="gacha-bag">보관함: 비어 있음</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제87호</span><h2>외계 신호 수신</h2></div>
+    <p class="note">공단 안테나가 우주에서 오는 신호를 수신합니다. 해독은 공단 직원이 대충 합니다.</p>
+    <div><button id="alien">신호 수신</button></div>
+    <div class="memo" id="alien-out" aria-live="polite">수신 대기 중…</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제88호</span><h2>공단 낮잠 모드</h2></div>
+    <p class="note">공단이 잠시 잠듭니다. 화면을 누르면 깨어납니다. 깨우면 조금 서운해합니다.</p>
+    <div><button id="sleep-btn">낮잠 재우기</button></div>
+    <div class="out" id="sleep-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제89호</span><h2>숨 참기 측정기</h2></div>
+    <p class="note">시작을 누르고 숨을 참으십시오. 공단은 귀하가 진짜 참는지 확인할 수 없습니다.</p>
+    <div class="calc-row"><button id="breath-btn">시작</button><span class="clock" id="breath-t" style="font-size:24px">0.0초</span></div>
+    <div class="out" id="breath-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제90호</span><h2>핫도그 커서</h2></div>
+    <p class="note">마우스 커서를 핫도그로 바꿉니다. 클릭 성능은 그대로입니다. 맛도 없습니다.</p>
+    <div><button id="hd-btn">핫도그 커서 켜기</button></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제91호</span><h2>공단 쿠키 공장</h2></div>
+    <p class="note">쿠키를 누르면 쿠키를 생산합니다. 생산 효율은 공단 수준입니다.</p>
+    <div class="calc-row"><button id="cookie" aria-label="쿠키">🍪</button><span class="clock" id="cookies" style="font-size:22px">0.000개</span></div>
+    <div class="calc-row"><button id="upgrade">자동 생산기 구매 (1,000,000개)</button></div>
+    <div class="out" id="cookie-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제92호</span><h2>공단 거울</h2></div>
+    <div><button id="mirror">거울아 거울아, 세상에서 누가 제일 쓸데없니?</button></div>
+    <div class="out" id="mirror-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제93호</span><h2>바람개비</h2></div>
+    <p class="note">마우스를 빠르게 움직이면 바람이 불어 바람개비가 돕니다. 전기는 생산되지 않습니다.</p>
+    <div class="calc-row"><span class="pinwheel" id="pinwheel">🌀</span><span class="out" id="wind">풍속 0.0 m/s</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제94호</span><h2>공단 일보</h2></div>
+    <div><button id="news-btn">오늘 신문 받기</button></div>
+    <div class="memo" id="news" aria-live="polite">아직 배달되지 않았습니다.</div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제95호</span><h2>소원 접수처</h2></div>
+    <div class="calc-row"><input type="text" id="wish-in" placeholder="소원" style="width: 16em" aria-label="소원"><button id="wish-btn">소원 빌기</button></div>
+    <div class="out" id="wish-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제96호</span><h2>무한 계단</h2></div>
+    <p class="note">계단을 한 칸씩 오르십시오. 한 칸은 17cm입니다. 꼭대기는 없습니다.</p>
+    <div class="calc-row"><button id="stair">한 칸 오르기</button><span class="out" id="stair-out">0칸 · 0.00 m</span></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제97호</span><h2>뽁뽁이 리필</h2></div>
+    <p class="note">서식 제6호 공공 뽁뽁이를 다 터뜨리셨다면 새것으로 채워 드립니다.</p>
+    <div><button id="refill">뽁뽁이 리필</button></div>
+    <div class="out" id="refill-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제98호</span><h2>점심 메뉴 결정기</h2></div>
+    <p class="note">고민하지 마십시오. 공단이 정해 드립니다.</p>
+    <div><button id="lunch">결정해 줘</button></div>
+    <div class="out" id="lunch-out" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="form-no">서식 제99호</span><h2>엔딩 크레디트</h2></div>
+    <div class="credits"><div class="credits-roll">
+      <b>쓸데없음 관리공단</b>제작 · 아무도 아님
+      <b>기획</b>"더"라고 말한 분
+      <b>출연</b>핫도그 · 코끼리 · 지구 · 다른 지구<br>반려돌 · 고양이 · 앵무새 · 오리 (새치기)
+      <b>음향</b>뾰옹 · 뿌우웅 · 삐빅 · 실망
+      <b>특별 출연</b>깐퓨
+      <b>도장</b>공단 직인 (생략)
+      <b>예산</b>0원
+      <b>성과</b>없음
+      <b>감사한 분</b>여기까지 내려온 귀하
+    </div></div>
+  </section>
+
+  <section class="section-100">
+    <div class="sec-head"><span class="form-no">서식 제100호</span><h2>창구 100개 달성 기념식</h2></div>
+    <p class="note">쓸데없는 창구가 드디어 100개가 되었습니다. 이를 기념해 아무 의미 없는 축하를 준비했습니다.</p>
+    <div><button id="party" class="danger">축하하기</button></div>
+    <div class="out" id="party-out" aria-live="polite"></div>
+  </section>
+
+  <footer>© 쓸데없음 관리공단 · 이 페이지는 어떤 목적도 달성하지 않았음을 확인합니다</footer>
+</div>
+
+<div class="exp" id="exp" hidden role="dialog" aria-modal="true" aria-label="핫도그 코끼리 체험">
+  <div class="exp-stage" id="stage"></div>
+  <div class="exp-ui">
+    <div class="exp-caption" id="exp-cap" aria-live="polite"></div>
+    <div class="dist" id="exp-dist"></div>
+    <div class="calc-row" id="exp-btns" style="justify-content: center"></div>
+  </div>
+  <button id="exp-close">체험 종료</button>
+</div>
+
+<div class="overlay" id="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="sub-title">
+  <div class="popup">
+    <h3 id="sub-title">깐퓨 구독하세요!</h3>
+    <p class="note">구독하셔야 나가실 수 있습니다. 구독 안 하셔도 5분 지나면 나가실 수 있습니다.</p>
+    <div><a class="sub-btn" href="https://www.youtube.com/@bychsj" target="_blank" rel="noopener">깐퓨 구독하기</a></div>
+    <div id="countdown">나가기 가능까지 5:00</div>
+    <div class="exit-arena" id="exit-arena"><button id="exit">나가기</button></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const start = performance.now();
+function tick() {
+  const s = (performance.now() - start) / 1000;
+  $('t-sec').textContent = s.toFixed(1);
+  $('t-earth').textContent = Math.floor(s * 29.78).toLocaleString('ko-KR');
+  $('t-ramen').textContent = (s / 240).toFixed(2);
+  $('t-blink').textContent = Math.floor(s / 3.5).toLocaleString('ko-KR');
+  // progress: fast to 99%, then crawls, then finally finishes
+  let p;
+  if (s < 20) p = s / 20 * 99;
+  else if (s < 40) p = 99 + (s - 20) / 20 * 0.999;
+  else p = 100;
+  $('bar').style.width = p + '%';
+  if (p < 100) {
+    $('bar-out').textContent = p.toFixed(6) + '%' + (p >= 99 ? ' · 거의 다 됐습니다 (아마도)' : '');
+  } else if ($('enter').hidden) {
+    $('bar-out').textContent = '100% · 아무것도 아닌 것 다운로드 완료. 설치하시겠습니까?';
+    $('enter').hidden = false;
+  }
+  requestAnimationFrame(tick);
+}
+tick();
+
+const nopes = [
+  '누르지 말라고 했습니다.',
+  '다시 말씀드립니다. 누르지 마십시오.',
+  '경고 3회 누적. 아무 처분도 내려지지 않습니다.',
+  '귀하의 행동이 기록되었습니다. (기록은 즉시 폐기되었습니다)',
+  '공단 직원이 한숨을 쉬었습니다.',
+  '이 버튼은 이제 상처받았습니다.',
+  '축하합니다. 아무것도 해제되지 않았습니다.',
+];
+let n = 0;
+$('nope').addEventListener('click', () => {
+  $('nope-out').textContent = n < nopes.length ? nopes[n] : `${n + 1}번째 클릭. 공단은 더 이상 할 말이 없습니다.`;
+  n++;
+});
+
+let runs = 0;
+const arena = $('arena'), rb = $('runaway');
+function flee() {
+  const a = arena.getBoundingClientRect(), b = rb.getBoundingClientRect();
+  const x = b.width / 2 + Math.random() * (a.width - b.width);
+  const y = b.height / 2 + Math.random() * (a.height - b.height);
+  rb.style.left = x + 'px'; rb.style.top = y + 'px';
+  runs++;
+  $('run-out').textContent = `도주 횟수: ${runs}회`;
+}
+rb.addEventListener('mouseenter', flee);
+rb.addEventListener('focus', flee);
+rb.addEventListener('click', () => {
+  $('run-out').textContent = `민원이 접수되었습니다. 예상 처리 기간: ${(Math.random() * 900 + 100).toFixed(0)}년`;
+});
+
+const fortunes = [
+  '오늘은 양말을 신게 됩니다. 아마 두 짝.',
+  '동쪽에서 귀인이 옵니다. 그냥 지나갑니다.',
+  '행운의 숫자는 7입니다. 쓸 데는 없습니다.',
+  '중요한 결정을 내리게 됩니다. 점심 메뉴입니다.',
+  '누군가 당신을 생각합니다. 택배 기사님입니다.',
+  '오늘 하루 숨을 약 2만 번 쉬게 됩니다. 꾸준함이 돋보입니다.',
+  '금전운이 상승합니다. 주머니에서 100원을 발견할 수 있습니다.',
+  '이 운세를 읽는 데 3초를 썼습니다. 돌려받을 수 없습니다.',
+];
+$('fortune').addEventListener('click', () => {
+  $('fortune-out').textContent = fortunes[Math.floor(Math.random() * fortunes.length)];
+});
+
+let left = 60;
+const wrap = $('bubbles');
+for (let i = 0; i < 60; i++) {
+  const b = document.createElement('button');
+  b.className = 'bubble'; b.setAttribute('aria-label', '뽁뽁이');
+  b.addEventListener('click', () => {
+    if (b.classList.contains('popped')) return;
+    b.classList.add('popped'); left--;
+    $('pop-note').textContent = left > 0
+      ? `남은 뽁뽁이 ${left}개. 다 터뜨려도 아무 일도 일어나지 않습니다.`
+      : '모두 터뜨렸습니다. 예고대로 아무 일도 일어나지 않았습니다.';
+  });
+  wrap.appendChild(b);
+}
+
+// ticket
+let myNo = null, nowNo = 12;
+const pad = x => String(x).padStart(4, '0');
+$('take').addEventListener('click', () => {
+  myNo = nowNo + 30 + Math.floor(Math.random() * 40);
+  $('my-no').textContent = pad(myNo);
+  $('ticket-out').textContent = `대기 인원 ${myNo - nowNo}명. 잠시만 기다려 주십시오.`;
+});
+setInterval(() => {
+  if (myNo === null) return;
+  nowNo += Math.random() < 0.6 ? 1 : -2;
+  if (nowNo < 1) nowNo = 1;
+  if (nowNo >= myNo - 1) nowNo = myNo - 40;
+  $('now-no').textContent = pad(nowNo);
+  $('ticket-out').textContent = `대기 인원 ${myNo - nowNo}명. 잠시만 기다려 주십시오.`;
+}, 1500);
+
+// eyes
+const pupils = document.querySelectorAll('.pupil');
+function look(x, y) {
+  pupils.forEach(p => {
+    const r = p.parentElement.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const ang = Math.atan2(y - cy, x - cx);
+    const d = Math.min(14, Math.hypot(x - cx, y - cy) / 8);
+    p.style.transform = `translate(${Math.cos(ang) * d}px, ${Math.sin(ang) * d}px)`;
+  });
+}
+document.addEventListener('pointermove', e => look(e.clientX, e.clientY));
+
+// endless terms
+const clauses = [
+  '제1조 귀하는 이 사이트가 쓸모없음에 동의합니다.',
+  '제2조 귀하는 제1조에 동의했음에 동의합니다.',
+  '제3조 공단은 귀하의 시간을 돌려드리지 않습니다.',
+  '제4조 본 약관은 귀하가 읽지 않을 것을 전제로 작성되었습니다.',
+  '제5조 동의하지 않으면 동의한 것으로 간주합니다.',
+  '제6조 약관이 끝나지 않는 것은 약관의 일부입니다.',
+];
+let ci = 0;
+function addClause() {
+  const text = ci < clauses.length ? clauses[ci] : `제${ci + 1}조 제${ci}조에 동의했음을 다시 한 번 확인합니다.`;
+  const id = 'term-' + ci;
+  const lab = document.createElement('label');
+  lab.innerHTML = `<input type="checkbox" id="${id}"><span></span>`;
+  lab.querySelector('span').textContent = text;
+  lab.querySelector('input').addEventListener('change', e => {
+    if (e.target.checked) { e.target.disabled = true; addClause(); }
+  }, { once: true });
+  $('terms').appendChild(lab);
+  $('terms').scrollTop = $('terms').scrollHeight;
+  ci++;
+}
+addClause();
+
+// satisfaction
+$('sat').addEventListener('input', e => { $('sat-out').textContent = `응답: ${e.target.value}점`; });
+$('sat-send').addEventListener('click', () => {
+  const v = $('sat').value;
+  $('sat-res').textContent = `${v}점으로 제출되었습니다. 집계 결과 평균 ${v}점, 응답자 1명(본인). 개선 계획은 없습니다.`;
+});
+
+// subscribe popup: exit button flees for 5 minutes
+const LOCK_MS = 5 * 60 * 1000;
+let lockUntil = 0, cdTimer = null, exitRuns = 0;
+const ex = $('exit'), exArena = $('exit-arena');
+const locked = () => Date.now() < lockUntil;
+function fleeExit() {
+  if (!locked()) return;
+  const a = exArena.getBoundingClientRect(), b = ex.getBoundingClientRect();
+  ex.style.left = (b.width / 2 + Math.random() * (a.width - b.width)) + 'px';
+  ex.style.top = (b.height / 2 + Math.random() * (a.height - b.height)) + 'px';
+  exitRuns++;
+}
+function updateCountdown() {
+  const left = Math.max(0, lockUntil - Date.now());
+  if (left > 0) {
+    const m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+    $('countdown').textContent = `나가기 가능까지 ${m}:${String(sec).padStart(2, '0')} · 나가기 버튼 도주 ${exitRuns}회`;
+  } else {
+    $('countdown').textContent = '5분이 지났습니다. 이제 나가셔도 됩니다. 깐퓨 구독은 잊지 마세요.';
+    ex.classList.add('free');
+    ex.style.left = '50%'; ex.style.top = '50%';
+    clearInterval(cdTimer);
+  }
+}
+$('enter').addEventListener('click', () => {
+  lockUntil = Date.now() + LOCK_MS; exitRuns = 0;
+  ex.classList.remove('free');
+  $('overlay').hidden = false;
+  updateCountdown();
+  clearInterval(cdTimer);
+  cdTimer = setInterval(updateCountdown, 250);
+});
+ex.addEventListener('mouseenter', fleeExit);
+ex.addEventListener('pointerdown', fleeExit);
+ex.addEventListener('focus', fleeExit);
+ex.addEventListener('click', () => {
+  if (locked()) { fleeExit(); return; }
+  $('overlay').hidden = true;
+  clearInterval(cdTimer);
+});
+
+// calculator
+const vibes = ['대략 많음', '꽤 됨', '그럭저럭', '생각보다 적음', '숫자임', '잘 모르겠음', '오늘은 계산하기 싫음'];
+$('calc').addEventListener('click', () => {
+  const a = Number($('ca').value), b = Number($('cb').value);
+  const real = a + b;
+  const fake = real + (Math.random() < 0.5 ? 1 : -1) * (1 + Math.floor(Math.random() * 3));
+  $('calc-out').textContent = Math.random() < 0.5
+    ? `${a} + ${b} = ${vibes[Math.floor(Math.random() * vibes.length)]}`
+    : `${a} + ${b} = ${fake} (오차 범위 ±무한)`;
+});
+
+// tilt
+let deg = 0;
+function setTilt() {
+  document.querySelector('.wrap').style.transform = `rotate(${deg}deg)`;
+  $('tilt-out').textContent = `현재 기울기 ${deg.toFixed(1)}°` + (Math.abs(deg) > 3 ? ' · 수평이 많이 개선되었습니다' : '');
+}
+$('tilt').addEventListener('click', () => { deg += 0.7; setTilt(); });
+$('untilt').addEventListener('click', () => { deg -= 1.3; setTilt(); });
+
+// memo generator
+const memoTo = ['전국 소파 협회장', '냉장고 속 오래된 반찬', '옆집 고양이', '어제의 나', '분실된 양말 한 짝', '월요일'];
+const memoSub = ['점심시간 연장 검토 요청', '하품 횟수 보고', '구름 모양 변경 건', '아무 일 없음 통보', '회의를 위한 회의 개최 안내', '의미 없는 서류의 의미 검토'];
+const memoBody = [
+  '위 건에 대하여 별다른 내용이 없음을 알려 드립니다.',
+  '관련 부서와 협의한 결과, 협의한 사실만 남았습니다.',
+  '본 공문은 회신이 필요하지 않으며, 읽을 필요도 없습니다.',
+  '검토 결과 추가 검토가 필요하다는 결론에 도달하였습니다.',
+];
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+$('memo-btn').addEventListener('click', () => {
+  const no = Math.floor(Math.random() * 9000 + 1000);
+  $('memo').textContent =
+`문서번호: 쓸데-${no}
+수신: ${pick(memoTo)}
+제목: ${pick(memoSub)}
+
+1. 귀 기관의 무궁한 무의미를 기원합니다.
+2. ${pick(memoBody)}
+3. 끝.
+
+쓸데없음 관리공단 이사장 (직인 생략, 이유 없음)`;
+});
+
+// button race
+let raceCount = 0, racing = false, best = 0;
+$('race').addEventListener('click', () => {
+  if (!racing) {
+    racing = true; raceCount = 0;
+    $('race').textContent = '누르세요!';
+    $('race-out').textContent = '0회';
+    setTimeout(() => {
+      racing = false; best = Math.max(best, raceCount);
+      $('race').textContent = '다시 하기';
+      $('race-out').textContent = `${raceCount}회 · 최고 기록 ${best}회 · 손가락만 아팠습니다`;
+    }, 10000);
+    return;
+  }
+  raceCount++;
+  $('race-out').textContent = `${raceCount}회`;
+});
+
+// growing button
+let gsize = 15;
+const growMsgs = ['누르면 커짐', '조금 커짐', '꽤 커짐', '많이 커짐', '너무 커짐', '공단도 당황함', '이제 그만', '진짜 그만'];
+$('grow').addEventListener('click', () => {
+  gsize = Math.min(gsize * 1.25, 120);
+  const g = $('grow');
+  g.style.fontSize = gsize + 'px';
+  g.style.padding = `${gsize * 0.6}px ${gsize * 1.2}px`;
+  const i = Math.min(growMsgs.length - 1, Math.round(Math.log(gsize / 15) / Math.log(1.25)));
+  g.textContent = gsize >= 120 ? '더 이상 커질 수 없음 (다시 누르면 작아짐)' : growMsgs[i];
+  if (gsize >= 120) gsize = 12;
+});
+
+// elevator
+let floor = 1, moving = false;
+for (const f of [1, 2, 3, 4, 5, 'B13']) {
+  const b = document.createElement('button');
+  b.textContent = f;
+  b.addEventListener('click', () => {
+    if (moving) { $('floor-out').textContent = '이동 중입니다. 재촉해도 빨라지지 않습니다.'; return; }
+    const options = [1, 2, 3, 4, 5, 'B13', 7, '옥상', '?'].filter(x => x !== f && x !== floor);
+    const dest = options[Math.floor(Math.random() * options.length)];
+    moving = true;
+    $('floor-out').textContent = `${f}층 요청 접수. 이동 중...`;
+    let steps = 0;
+    const iv = setInterval(() => {
+      $('floor').textContent = ['1', '2', '3', '4', '5', '…'][Math.floor(Math.random() * 6)];
+      if (++steps > 8) {
+        clearInterval(iv); moving = false; floor = dest;
+        $('floor').textContent = dest;
+        $('floor-out').textContent = `${dest}층입니다. ${f}층은 오늘 운영하지 않습니다.`;
+      }
+    }, 220);
+  });
+  $('floors').appendChild(b);
+}
+
+// vending machine
+let coins = 0;
+$('coin').addEventListener('click', () => { coins += 100; $('coin-out').textContent = `투입 금액 ${coins.toLocaleString('ko-KR')}원`; });
+document.querySelectorAll('.drink').forEach(d => d.addEventListener('click', () => {
+  const n = d.dataset.n;
+  let msg;
+  if (n === '공기') msg = '공기 1캔이 나왔습니다. 이미 드시고 계십니다.';
+  else if (coins < 500) msg = `잔액이 부족합니다. ${n}은 어차피 품절입니다.`;
+  else { msg = `${n}은 품절입니다. 거스름돈 -${(Math.floor(Math.random() * 5) + 1) * 100}원이 지급되었습니다.`; coins = 0; $('coin-out').textContent = '투입 금액 0원'; }
+  $('vend-out').textContent = msg;
+}));
+
+// fake password rules: always at least one fails
+const pwRules = [
+  ['8자 이상', v => v.length >= 8],
+  ['숫자 포함', v => /\d/.test(v)],
+  ['대문자 포함', v => /[A-Z]/.test(v)],
+  ['"쓸데없음" 포함', v => v.includes('쓸데없음')],
+  ['글자 수가 소수(素數)', v => { const n = v.length; if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; }],
+  ['숫자 합이 25', v => [...v].filter(c => /\d/.test(c)).reduce((a, c) => a + Number(c), 0) === 25],
+  ['오늘 요일 포함 (한글)', v => v.includes('일월화수목금토'[new Date().getDay()] + '요일')],
+  ['숫자 포함 금지', v => !/\d/.test(v)],
+];
+function checkPw() {
+  const v = $('pw').value;
+  $('rules').innerHTML = '';
+  pwRules.forEach(([label, test]) => {
+    const li = document.createElement('li');
+    const ok = test(v);
+    li.className = ok ? 'ok' : 'bad';
+    li.textContent = (ok ? '✓ ' : '✗ ') + label;
+    $('rules').appendChild(li);
+  });
+}
+$('pw').addEventListener('input', checkPw);
+checkPw();
+
+// switches
+const swState = Array(9).fill(false);
+const swEls = [];
+function renderSw() {
+  swEls.forEach((el, i) => { el.classList.toggle('on', swState[i]); el.textContent = swState[i] ? 'ON' : 'OFF'; el.setAttribute('aria-pressed', swState[i]); });
+  const on = swState.filter(Boolean).length;
+  $('sw-out').textContent = on === 9 ? '모두 켜졌습니다. 예고대로 아무것도 켜지지 않았습니다.' : `켜진 스위치 ${on}개`;
+}
+for (let i = 0; i < 9; i++) {
+  const b = document.createElement('button');
+  b.className = 'sw';
+  b.addEventListener('click', () => {
+    [i, i - 3, i + 3, i % 3 ? i - 1 : -1, i % 3 < 2 ? i + 1 : -1].forEach(j => { if (j >= 0 && j < 9) swState[j] = !swState[j]; });
+    renderSw();
+  });
+  swEls.push(b); $('switches').appendChild(b);
+}
+renderSw();
+
+// appointment
+const ranks = ['무의미 3급 주무관', '시간낭비 담당 사무관', '하품 관리 팀장', '서류 쌓기 수석 전문위원', '회의록 미작성 과장', '복도 순찰 명예 위원', '정수기 앞 대기 담당관'];
+$('appoint').addEventListener('click', () => {
+  const nm = $('name').value.trim() || '이름 없는 분';
+  $('appoint-out').textContent = `${nm} 님을 금일부로 ${pick(ranks)}(으)로 임명합니다. 업무 내용은 없습니다.`;
+});
+
+// weather
+const weathers = [
+  '내일은 날씨가 있겠습니다.',
+  '하늘에서 무언가 내릴 확률 50%, 안 내릴 확률 50%.',
+  '오전엔 낮이고, 오후엔 대체로 저녁이 되겠습니다.',
+  '전국에 바람이 불겠으나 방향은 알려지지 않았습니다.',
+  '기온은 어제보다 높거나 낮거나 같겠습니다.',
+  '창문을 열어 직접 확인하시는 것이 가장 정확합니다.',
+];
+$('weather').addEventListener('click', () => { $('weather-out').textContent = pick(weathers); });
+
+// reaction test
+let rState = 'idle', rT0 = 0, rTimer = null;
+function reactClick() {
+  const r = $('react');
+  if (rState === 'idle' || rState === 'done') {
+    rState = 'wait'; r.classList.remove('go'); r.textContent = '기다리세요...';
+    rTimer = setTimeout(() => { rState = 'go'; rT0 = performance.now(); r.classList.add('go'); r.textContent = '지금!'; }, 1500 + Math.random() * 3000);
+  } else if (rState === 'wait') {
+    clearTimeout(rTimer); rState = 'done'; r.textContent = '너무 빨랐습니다. 평균입니다. (다시 누르기)';
+  } else if (rState === 'go') {
+    const ms = Math.round(performance.now() - rT0);
+    rState = 'done'; r.classList.remove('go');
+    r.textContent = `${ms}ms · 평균입니다. (다시 누르기)`;
+  }
+}
+$('react').addEventListener('click', reactClick);
+$('react').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); reactClick(); } });
+
+// stamp mode
+let stampOn = false;
+const stamps = [];
+$('stamp-toggle').addEventListener('click', e => {
+  e.stopPropagation();
+  stampOn = !stampOn;
+  $('stamp-toggle').textContent = stampOn ? '도장 모드 끄기' : '도장 모드 켜기';
+});
+$('stamp-clear').addEventListener('click', e => { e.stopPropagation(); stamps.splice(0).forEach(s => s.remove()); });
+document.addEventListener('click', e => {
+  if (!stampOn) return;
+  const s = document.createElement('div');
+  s.className = 'stamp-mark';
+  s.textContent = pick(['무의미', '반려', '보류', '쓸데없음', '확인 안 함']);
+  const x = Math.min(e.pageX - 36, document.documentElement.clientWidth - 80);
+  s.style.left = Math.max(0, x) + 'px';
+  s.style.top = (e.pageY - 36) + 'px';
+  s.style.transform = `rotate(${Math.random() * 50 - 25}deg)`;
+  document.body.appendChild(s); stamps.push(s);
+  if (stamps.length > 150) stamps.shift().remove();
+});
+
+// uselessify all text
+let uselessOn = false;
+const originals = new Map();
+$('uselessify').addEventListener('click', () => {
+  uselessOn = !uselessOn;
+  const walker = document.createTreeWalker(document.querySelector('.wrap'), NodeFilter.SHOW_TEXT, {
+    acceptNode: n => n.parentElement.closest('#uselessify, script, style') || !n.textContent.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n => {
+    if (uselessOn) {
+      originals.set(n, n.textContent);
+      const words = n.textContent.trim().split(/\s+/).length;
+      n.textContent = Array(words).fill('쓸데없음').join(' ');
+    } else if (originals.has(n)) {
+      n.textContent = originals.get(n);
+    }
+  });
+  if (!uselessOn) originals.clear();
+  $('uselessify').textContent = uselessOn ? '원래대로 (어차피 같은 내용)' : '전면 쓸데없음화 시행';
+});
+
+// ===== hotdog → elephant → earth-to-earth experience =====
+const stage = $('stage'), cap = $('exp-cap'), btns = $('exp-btns'), dist = $('exp-dist');
+let expTimers = [];
+const later = (fn, ms) => expTimers.push(setTimeout(fn, ms));
+const every = (fn, ms) => expTimers.push(setInterval(fn, ms));
+function clearExp() {
+  expTimers.forEach(t => { clearTimeout(t); clearInterval(t); });
+  expTimers = []; stage.innerHTML = ''; btns.innerHTML = ''; dist.textContent = '';
+}
+function setButtons(list) {
+  btns.innerHTML = '';
+  list.forEach(([label, fn]) => {
+    const b = document.createElement('button');
+    b.textContent = label; b.addEventListener('click', fn); btns.appendChild(b);
+  });
+  if (btns.firstChild) btns.firstChild.focus();
+}
+
+function sceneHotdog() {
+  clearExp();
+  stage.className = 'exp-stage sky';
+  let eaten = 0;
+  const GOAL = 5;
+  cap.textContent = `하늘에서 핫도그가 떨어집니다! 눌러서 드세요 (0/${GOAL})`;
+  const munches = ['냠', '쩝쩝', '와앙', '케첩 맛', '머스터드 맛', '설탕 많이'];
+  every(() => {
+    const h = document.createElement('span');
+    h.className = 'fall'; h.textContent = '🌭';
+    h.style.left = (5 + Math.random() * 85) + '%';
+    h.style.animationDuration = (2.6 + Math.random() * 2) + 's';
+    h.addEventListener('pointerdown', e => {
+      if (eaten >= GOAL) return;
+      const r = stage.getBoundingClientRect();
+      const m = document.createElement('span');
+      m.className = 'munch'; m.textContent = pick(munches);
+      m.style.left = (e.clientX - r.left - 20) + 'px'; m.style.top = (e.clientY - r.top - 20) + 'px';
+      stage.appendChild(m); setTimeout(() => m.remove(), 800);
+      h.remove(); eaten++;
+      if (eaten < GOAL) cap.textContent = `하늘에서 핫도그가 떨어집니다! 눌러서 드세요 (${eaten}/${GOAL})`;
+      else {
+        cap.textContent = '배부릅니다. 그런데 저쪽에서 뭔가 다가옵니다…';
+        setButtons([['저게 뭐지?', sceneElephant]]);
+      }
+    });
+    h.addEventListener('animationend', () => h.remove());
+    stage.appendChild(h);
+  }, 450);
+}
+
+function sceneElephant() {
+  clearExp();
+  stage.className = 'exp-stage field';
+  const ele = document.createElement('div');
+  ele.className = 'ele'; ele.innerHTML = '🐘';
+  stage.appendChild(ele);
+  cap.textContent = '코끼리가 다가옵니다.';
+  requestAnimationFrame(() => requestAnimationFrame(() => { ele.style.left = '50%'; }));
+  later(() => {
+    cap.textContent = '코끼리가 태워 주겠다는 눈빛을 보냅니다.';
+    setButtons([['올라타기', () => {
+      const r = document.createElement('span');
+      r.className = 'rider'; r.textContent = '🧍';
+      ele.appendChild(r);
+      cap.textContent = '탑승 완료. 코끼리에게는 날개가 없지만 별로 신경 쓰지 않는 것 같습니다.';
+      setButtons([['이륙', () => sceneSpace(ele)]]);
+    }]]);
+  }, 2600);
+}
+
+function sceneSpace(ele) {
+  btns.innerHTML = '';
+  cap.textContent = '이륙합니다!';
+  ele.style.transition = 'top 2s ease-in';
+  ele.style.top = '-40%';
+  later(() => {
+    clearExp();
+    stage.className = 'exp-stage space';
+    for (let i = 0; i < 90; i++) {
+      const s = document.createElement('span');
+      s.className = 'star streak';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 100 + '%';
+      s.style.animationDelay = (-Math.random() * .5) + 's';
+      s.style.opacity = .4 + Math.random() * .6;
+      stage.appendChild(s);
+    }
+    const earth1 = document.createElement('div');
+    earth1.className = 'planet'; earth1.textContent = '🌍';
+    earth1.style.top = '55%';
+    stage.appendChild(earth1);
+    const fly = document.createElement('div');
+    fly.className = 'ele flying'; fly.innerHTML = '🐘<span class="rider">🧍</span>';
+    stage.appendChild(fly);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      earth1.style.top = '120%'; earth1.style.fontSize = '60px'; earth1.style.opacity = '0';
+    }));
+    cap.textContent = '지구를 떠났습니다. 목적지: 지구';
+    let km = 0;
+    const lines = ['코끼리가 콧노래를 부릅니다.', '핫도그가 소화되고 있습니다.', '목적지까지 거리: 알 수 없음', '코끼리가 방향을 아는 것 같지는 않습니다.', '저 앞에 뭔가 보입니다…'];
+    let li = 0;
+    every(() => { km += 12345 + Math.floor(Math.random() * 99999); dist.textContent = `비행 거리 ${km.toLocaleString('ko-KR')} km`; }, 80);
+    every(() => { if (li < lines.length) cap.textContent = lines[li++]; }, 1500);
+    later(() => {
+      const earth2 = document.createElement('div');
+      earth2.className = 'planet'; earth2.textContent = '🌍';
+      earth2.style.top = '-30%'; earth2.style.fontSize = '40px'; earth2.style.opacity = '0';
+      stage.appendChild(earth2);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        earth2.style.top = '40%'; earth2.style.fontSize = '260px'; earth2.style.opacity = '1';
+      }));
+    }, 7000);
+    later(() => {
+      expTimers.forEach(t => clearInterval(t));
+      stage.querySelectorAll('.streak').forEach(s => s.classList.remove('streak'));
+      cap.textContent = '도착했습니다. 여기는… 지구입니다. 출발한 곳과 같은 지구입니다.';
+      setButtons([['집으로 돌아가기', sceneHome]]);
+    }, 10500);
+  }, 2000);
+}
+
+function sceneHome() {
+  clearExp();
+  stage.className = 'exp-stage home';
+  const box = document.createElement('div');
+  box.className = 'exp-story';
+  box.innerHTML = `<div class="chat">
+    <div class="bubble-msg them"><small>친구</small>야 너 아까 뭐 했어?</div>
+    <div class="bubble-msg me"><small>나</small>하늘에서 핫도그가 떨어져서 그거 먹었어.</div>
+    <div class="bubble-msg me"><small>나</small>그리고 코끼리 타고 지구에서 지구로 날아갔다 왔어.</div>
+    <div class="bubble-msg them"><small>친구</small>…</div>
+    <div class="bubble-msg them"><small>친구</small>그러니까 아무것도 안 했다는 거지?</div>
+    <div class="bubble-msg me"><small>나</small>응.</div>
+  </div>`;
+  stage.appendChild(box);
+  cap.textContent = '체험 완료. 쓸데없음 관리공단이 인증합니다.';
+  setButtons([['다시 체험', sceneHotdog], ['닫기', closeExp]]);
+}
+
+function closeExp() { clearExp(); $('exp').hidden = true; document.body.style.overflow = ''; $('exp-start').focus(); }
+$('exp-start').addEventListener('click', () => {
+  $('exp').hidden = false; document.body.style.overflow = 'hidden';
+  sceneHotdog();
+});
+$('exp-close').addEventListener('click', closeExp);
+
+// excuses
+const exA = ['갑자기 고양이가', '우리 집 냉장고가', '어제의 내가', '지나가던 비둘기가', '와이파이가', '내 왼쪽 양말이'];
+const exB = ['나한테 할 말이 있다고 해서', '파업을 선언해서', '철학적 질문을 던져서', '길을 잃었다고 해서', '자기를 좀 봐 달라고 해서'];
+const exC = ['세 시간 동안 들어 줬어.', '같이 고민하다 잠들었어.', '정신 차려 보니 저녁이었어.', '그냥 같이 멍 때렸어.', '사과문을 썼어.'];
+$('excuse').addEventListener('click', () => { $('excuse-out').textContent = `"${pick(exA)} ${pick(exB)} ${pick(exC)}"`; });
+
+// sound effects
+let actx = null;
+function tone(f0, f1, dur, type = 'square') {
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur);
+}
+const sfx = {
+  boing: () => tone(200, 900, .35, 'sine'),
+  down: () => tone(400, 60, .9, 'sawtooth'),
+  beep: () => { tone(1200, 1200, .08); setTimeout(() => tone(1600, 1600, .08), 110); },
+  sad: () => { tone(392, 380, .3, 'triangle'); setTimeout(() => tone(370, 360, .3, 'triangle'), 320); setTimeout(() => tone(349, 300, .8, 'triangle'), 640); },
+};
+document.querySelectorAll('.sfx').forEach(b => b.addEventListener('click', () => { try { sfx[b.dataset.s](); } catch (e) {} }));
+
+// invisible button
+let found = 0;
+function hideGhost() {
+  const a = $('hide-arena').getBoundingClientRect();
+  $('ghost').style.left = Math.random() * Math.max(0, a.width - 80) + 'px';
+  $('ghost').style.top = Math.random() * Math.max(0, a.height - 50) + 'px';
+}
+hideGhost();
+$('ghost').addEventListener('click', () => {
+  found++;
+  $('ghost-out').textContent = `찾았습니다! 투명한 상품이 지급되었습니다. 찾은 횟수 ${found}회 · 버튼은 다시 숨었습니다.`;
+  hideGhost();
+});
+
+// paper planes
+let planes = 0;
+$('plane-btn').addEventListener('click', () => {
+  planes++;
+  const p = document.createElement('span');
+  p.className = 'plane'; p.textContent = '✈';
+  p.addEventListener('animationend', () => p.remove());
+  $('plane-arena').appendChild(p);
+  $('plane-out').textContent = `날린 민원 ${planes}건 · 처리된 민원 0건`;
+});
+
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// scratch lottery
+const lottoResults = ['꽝', '꽝 (다음 생에 도전하세요)', '아쉽게도 꽝', '당첨! 상품: 꽝', '1등! 그러나 상품은 없습니다', '꽝인데 축하합니다'];
+const lcv = $('lotto-cv'), lctx = lcv.getContext('2d');
+function newLotto() {
+  $('lotto-res').textContent = pick(lottoResults);
+  lctx.globalCompositeOperation = 'source-over';
+  lctx.fillStyle = '#9aa39c'; lctx.fillRect(0, 0, lcv.width, lcv.height);
+  lctx.fillStyle = '#6f786f'; lctx.font = '600 16px sans-serif'; lctx.textAlign = 'center';
+  lctx.fillText('여기를 긁으세요', lcv.width / 2, lcv.height / 2 + 6);
+}
+let scratching = false;
+function scratchAt(e) {
+  const r = lcv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * lcv.width / r.width, y = (e.clientY - r.top) * lcv.height / r.height;
+  lctx.globalCompositeOperation = 'destination-out';
+  lctx.beginPath(); lctx.arc(x, y, 16, 0, Math.PI * 2); lctx.fill();
+}
+lcv.addEventListener('pointerdown', e => { scratching = true; lcv.setPointerCapture(e.pointerId); scratchAt(e); });
+lcv.addEventListener('pointermove', e => { if (scratching) scratchAt(e); });
+lcv.addEventListener('pointerup', () => { scratching = false; });
+$('lotto-new').addEventListener('click', newLotto);
+newLotto();
+
+// portrait
+const fcv = $('face'), fctx = fcv.getContext('2d');
+const faceNotes = ['본인 확인 완료 (확인 안 함)', '실물이 더 낫습니다 (추정)', '여권 사용 불가', '눈이 세 개가 아니라서 다행입니다', '머리카락 개수는 근사치입니다'];
+function drawFace() {
+  const ink = cssVar('--ink'), w = fcv.width, h = fcv.height, R = Math.random;
+  fctx.clearRect(0, 0, w, h);
+  fctx.strokeStyle = ink; fctx.fillStyle = ink; fctx.lineWidth = 2.5; fctx.lineCap = 'round';
+  const hw = 42 + R() * 18, hh = 52 + R() * 16, cx = w / 2, cy = h / 2 + 8;
+  fctx.beginPath(); fctx.ellipse(cx, cy, hw, hh, 0, 0, Math.PI * 2); fctx.stroke();
+  // hair
+  const hairs = 6 + Math.floor(R() * 20);
+  for (let i = 0; i < hairs; i++) {
+    const a = Math.PI * (1.15 + R() * .7), x = cx + Math.cos(a) * hw, y = cy + Math.sin(a) * hh;
+    fctx.beginPath(); fctx.moveTo(x, y); fctx.lineTo(x + (R() - .5) * 20, y - 8 - R() * 22); fctx.stroke();
+  }
+  // eyes
+  const ey = cy - hh * .2, ex = hw * .4, es = 3 + R() * 6, lopsided = (R() - .5) * 10;
+  [[-1, 0], [1, lopsided]].forEach(([s, dy]) => { fctx.beginPath(); fctx.arc(cx + s * ex, ey + dy, es, 0, Math.PI * 2); R() < .5 ? fctx.fill() : fctx.stroke(); });
+  // nose
+  fctx.beginPath(); fctx.moveTo(cx, ey + 8); fctx.lineTo(cx - 6 + R() * 12, cy + 10); fctx.lineTo(cx + 4, cy + 12); fctx.stroke();
+  // mouth
+  const my = cy + hh * .45, mw = 10 + R() * 20, smile = R() < .5;
+  fctx.beginPath(); fctx.arc(cx, smile ? my - 8 : my + 8, mw, smile ? .15 * Math.PI : 1.15 * Math.PI, smile ? .85 * Math.PI : 1.85 * Math.PI); fctx.stroke();
+  $('face-out').textContent = pick(faceNotes);
+}
+$('face-btn').addEventListener('click', drawFace);
+drawFace();
+
+// meditation
+let medStart = 0, medRaf = 0, medDone = 0;
+function medLoop() {
+  const p = Math.min(1, (performance.now() - medStart) / 10000);
+  $('med-bar').style.width = p * 100 + '%';
+  if (p >= 1) {
+    medDone++;
+    $('med-out').textContent = `명상 완료 (${medDone}회). 아무것도 깨닫지 못하셨습니다. 정상입니다.`;
+    medStart = 0; return;
+  }
+  medRaf = requestAnimationFrame(medLoop);
+}
+function medDown(e) { if (medStart) return; medStart = performance.now(); $('med-out').textContent = '숨을 들이쉬고… 내쉬고…'; medLoop(); }
+function medUp() {
+  if (!medStart) return;
+  cancelAnimationFrame(medRaf); medStart = 0; $('med-bar').style.width = '0';
+  $('med-out').textContent = '손을 떼셨습니다. 마음의 평화가 초기화되었습니다.';
+}
+$('meditate').addEventListener('pointerdown', medDown);
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('meditate').addEventListener(ev, medUp));
+$('meditate').addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); medDown(); } });
+$('meditate').addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') medUp(); });
+
+// number guess
+let target = 1 + Math.floor(Math.random() * 100), tries = 0;
+$('guess-btn').addEventListener('click', () => {
+  const g = Number($('guess').value); tries++;
+  let msg;
+  if (g === target) { msg = `정답입니다! ${tries}회 만에 맞히셨습니다. 정답은 축하의 의미로 이사합니다.`; target = 1 + Math.floor(Math.random() * 100); tries = 0; }
+  else {
+    msg = `${g}보다 ${g < target ? '큽니다' : '작습니다'}. (시도 ${tries}회)`;
+    if (Math.random() < 0.3) { target = 1 + Math.floor(Math.random() * 100); msg += ' 그런데 방금 정답이 이사했습니다.'; }
+  }
+  $('guess-out').textContent = msg;
+});
+
+// backwards clock
+const clockBase = Date.now();
+setInterval(() => {
+  const d = new Date(clockBase - (Date.now() - clockBase));
+  $('clock').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':');
+}, 250);
+
+// rock paper scissors
+let rps = [0, 0, 0];
+const rpsMoves = ['가위', '바위', '보', '보자기 아닌 보', '주먹 같은 보', '손 안 냄', '가위바위보 자체를 거부'];
+document.querySelectorAll('.rps').forEach(b => b.addEventListener('click', () => {
+  const me = b.textContent, them = pick(rpsMoves);
+  let res;
+  if (them === '손 안 냄' || them === '가위바위보 자체를 거부') { res = '공단 규정상 무승부'; rps[2]++; }
+  else if (them === me) { res = '비겼습니다'; rps[2]++; }
+  else if (['가위', '바위', '보'].includes(them)) {
+    const win = (me === '가위' && them === '보') || (me === '바위' && them === '가위') || (me === '보' && them === '바위');
+    if (win) { res = '이겼습니다. 그러나 공단이 재심을 청구해 무효 처리되었습니다'; rps[2]++; }
+    else { res = '졌습니다'; rps[1]++; }
+  } else { res = '처음 보는 수입니다. 공단이 이겼습니다'; rps[1]++; }
+  $('rps-out').textContent = `나: ${me} · 공단: ${them} → ${res}. 전적 ${rps[0]}승 ${rps[1]}패 ${rps[2]}무`;
+}));
+
+// earthquake drill
+$('quake-btn').addEventListener('click', () => {
+  const w = document.querySelector('.wrap');
+  w.classList.add('quake');
+  $('quake-out').textContent = '흔들리고 있습니다! 책상 밑으로… 책상이 없으면 그냥 계십시오.';
+  setTimeout(() => {
+    w.classList.remove('quake');
+    $('quake-out').textContent = `훈련 종료. 대피 인원 0명, 소요 시간 3초, 훈련 성과 없음.`;
+  }, 3000);
+});
+
+// endless booklet
+let bpage = 1;
+const bookLines = [
+  '본 책자는 공단 안내를 위해 제작되었으나, 안내할 내용이 없습니다.',
+  '이 페이지는 의도적으로 비워 두지 않았습니다.',
+  '지난 페이지의 내용을 요약하면, 내용이 없었습니다.',
+  '다음 페이지에 중요한 내용이 있을 수 있습니다. 없습니다.',
+  '이 책자를 여기까지 읽은 분은 귀하가 처음입니다. (매번 그렇게 말합니다)',
+  '부록: 본 책자의 부록은 본문입니다.',
+  '목차: 1쪽부터 ∞쪽까지 순서대로 있습니다.',
+];
+function renderBook() {
+  $('book').textContent = `제${bpage}쪽\n\n${bookLines[(bpage * 7) % bookLines.length]}`;
+  $('book-page').textContent = `${bpage} / ∞`;
+}
+$('book-next').addEventListener('click', () => { bpage++; renderBook(); });
+$('book-prev').addEventListener('click', () => { bpage = Math.max(1, bpage + Math.floor(Math.random() * 9) - 6); renderBook(); });
+renderBook();
+
+// water
+const waterAns = { '예': '잘하셨습니다. 한 잔 더 드십시오.', '아니오': '지금 드십시오. 공단이 기다리겠습니다.', '기억 안 남': '안 드신 것으로 간주합니다. 드십시오.' };
+document.querySelectorAll('.water').forEach(b => b.addEventListener('click', () => { $('water-out').textContent = waterAns[b.textContent]; }));
+
+// typing practice
+let typed = 0, typeStart = 0;
+$('typing').addEventListener('input', e => {
+  if (!typeStart) typeStart = performance.now();
+  if (e.target.value.trim() === '쓸데없음') {
+    typed++; e.target.value = '';
+    const perMin = typed / ((performance.now() - typeStart) / 60000);
+    $('typing-out').textContent = `${typed}회 · 분당 ${perMin.toFixed(1)}쓸데없음 · 타자 실력 변화 없음`;
+  }
+});
+
+// rock pet
+let rockFood = 0, rockWalk = 0;
+const rockSays = ['돌이 가만히 있습니다.', '돌이 아주 미세하게… 아닙니다. 가만히 있습니다.', '돌이 당신을 신뢰하는 것 같습니다. 증거는 없습니다.', '돌이 오늘도 돌입니다.', '돌이 대답 대신 무게감을 보여 줍니다.'];
+$('rock-feed').addEventListener('click', () => { rockFood++; $('rock-food').textContent = rockFood; $('rock-out').textContent = '먹이를 줬습니다. 돌은 먹지 않았습니다. 먹이는 그대로 있습니다.'; });
+$('rock-walk-btn').addEventListener('click', () => {
+  rockWalk++; $('rock-walk').textContent = rockWalk;
+  $('rock').style.transform = 'translateX(40px)';
+  setTimeout(() => { $('rock').style.transform = ''; }, 600);
+  $('rock-out').textContent = '산책을 다녀왔습니다. 돌은 당신이 들고 다녔습니다.';
+});
+$('rock-talk').addEventListener('click', () => { $('rock-out').textContent = pick(rockSays); });
+
+// compliments
+const praises = [
+  '오늘 숨을 아주 규칙적으로 쉬셨습니다. 훌륭합니다.',
+  '이 사이트를 여기까지 내리신 끈기는 다른 곳에 쓰셨어야 했습니다. 그래도 대단합니다.',
+  '귀하의 그림자가 오늘 특히 귀하를 닮았습니다.',
+  '손가락이 열 개라니, 딱 적당한 숫자입니다.',
+  '방금 클릭이 공단 역사상 가장 평범한 클릭이었습니다. 축하합니다.',
+  '귀하는 지구 인구 중 한 명입니다. 대단한 확률입니다.',
+  '눈을 깜빡이는 솜씨가 수준급입니다.',
+];
+$('praise').addEventListener('click', () => { $('praise-out').textContent = pick(praises); });
+
+// endless confirm
+const confirmQs = ['정말 아무것도 안 하시겠습니까?', '정말요?', '진짜 정말요?', '되돌릴 수 없습니다. 아무것도 안 했으니까요. 괜찮으십니까?', '마지막으로 묻습니다. 확실합니까?', '이게 진짜 마지막입니다. 확실합니까?', '공단장이 직접 묻습니다. 확실합니까?'];
+function showConfirmStart() {
+  const box = $('confirm-box'); box.innerHTML = '';
+  const b = document.createElement('button'); b.textContent = '실행'; b.addEventListener('click', () => askConfirm(0)); box.appendChild(b);
+}
+function askConfirm(i) {
+  const box = $('confirm-box');
+  box.innerHTML = '';
+  if (i >= confirmQs.length) {
+    box.innerHTML = '<p class="out">처리 중… 아무것도 안 하기가 완료되었습니다. 결과: 아무것도 달라지지 않았습니다.</p>';
+    const again = document.createElement('button'); again.textContent = '다시 실행'; again.addEventListener('click', () => askConfirm(0)); box.appendChild(again);
+    return;
+  }
+  const p = document.createElement('p'); p.className = 'out'; p.textContent = confirmQs[i];
+  const row = document.createElement('div'); row.className = 'calc-row';
+  const yes = document.createElement('button'); yes.textContent = '예'; yes.addEventListener('click', () => askConfirm(i + 1));
+  const no = document.createElement('button'); no.textContent = '아니오';
+  no.addEventListener('click', () => { box.innerHTML = '<p class="out">취소되었습니다. 결과적으로 아무것도 안 하셨습니다. 목표를 달성하셨습니다.</p>'; setTimeout(showConfirmStart, 2500); });
+  row.append(yes, no); box.append(p, row); yes.focus();
+}
+showConfirmStart();
+
+// cat petting
+let purr = 0, lastPet = null, catMood = 0;
+$('cat').addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && e.buttons === 0 && e.movementX === 0 && e.movementY === 0) return;
+  const now = performance.now();
+  if (lastPet && now - lastPet < 50) return;
+  lastPet = now; purr += 0.05; catMood++;
+  if (catMood > 40 && Math.random() < 0.02) {
+    catMood = 0; purr = 0;
+    $('cat').textContent = '😾'; $('cat').classList.add('angry');
+    $('cat-out').textContent = '할퀴었습니다! 고양이 기분이 갑자기 바뀌었습니다. 골골송 기록 초기화.';
+    setTimeout(() => { $('cat').textContent = '🐈'; $('cat').classList.remove('angry'); }, 1500);
+    return;
+  }
+  $('cat').textContent = purr > 3 ? '😻' : '🐈';
+  $('cat-out').textContent = `골골송 ${purr.toFixed(1)}초`;
+});
+$('cat').addEventListener('pointerleave', () => { if ($('cat').textContent === '😻') $('cat').textContent = '🐈'; });
+
+// fake dictionary
+const dict = [
+  ['월요일', '[명사] 일요일 다음에 오는 것. 아무도 초대하지 않았음.'],
+  ['냉장고', '[명사] 열었다가 아무것도 안 꺼내고 닫는 상자.'],
+  ['내일', '[명사] 오늘 할 일을 보관하는 창고. 용량 무제한.'],
+  ['핫도그', '[명사] 하늘에서 떨어지는 음식. 서식 제26호 참조.'],
+  ['코끼리', '[명사] 지구에서 지구로 날아가는 교통수단.'],
+  ['쓸데없음', '[명사] 본 공단의 존재 이유. 동의어: 이 사이트.'],
+  ['회의', '[명사] 다음 회의 날짜를 정하기 위한 모임.'],
+  ['5분만', '[부사] 약 1시간 30분.'],
+];
+$('dict-btn').addEventListener('click', () => { const [w, d] = pick(dict); $('dict').textContent = `${w}\n${d}`; });
+
+// lotto draw
+function renderBalls(nums) {
+  $('balls').innerHTML = '';
+  nums.forEach(n => { const b = document.createElement('span'); b.className = 'ball'; b.textContent = n; $('balls').appendChild(b); });
+}
+renderBalls(['?', '?', '?', '?', '?', '?']);
+$('draw').addEventListener('click', () => {
+  const n = 1 + Math.floor(Math.random() * 45);
+  const mode = Math.random();
+  let nums, note;
+  if (mode < .4) { nums = Array(6).fill(n); note = '공정하게 추첨했습니다. 우연히 모두 같습니다.'; }
+  else if (mode < .7) { nums = [1, 2, 3, 4, 5, 6]; note = '외우기 쉬운 번호로 준비했습니다.'; }
+  else { nums = ['꽝', '꽝', '꽝', '꽝', '꽝', '꽝']; note = '추첨기가 번호 대신 결과를 미리 알려 드렸습니다.'; }
+  renderBalls(nums); $('draw-out').textContent = note;
+});
+
+// tidy (shuffle sections)
+const wrapEl = document.querySelector('.wrap');
+const originalOrder = [...wrapEl.querySelectorAll(':scope > section')];
+$('tidy').addEventListener('click', () => {
+  const secs = [...originalOrder];
+  for (let i = secs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [secs[i], secs[j]] = [secs[j], secs[i]]; }
+  const footer = wrapEl.querySelector('footer');
+  secs.forEach(s => wrapEl.insertBefore(s, footer));
+  $('tidy').scrollIntoView({ block: 'center' });
+  $('tidy-out').textContent = '정리 완료. 창구 위치가 모두 바뀌었습니다. 찾기 어려워졌다면 정리가 잘된 것입니다.';
+});
+$('untidy').addEventListener('click', () => {
+  const footer = wrapEl.querySelector('footer');
+  originalOrder.forEach(s => wrapEl.insertBefore(s, footer));
+  $('untidy').scrollIntoView({ block: 'center' });
+  $('tidy-out').textContent = '원래 순서로 돌려놓았습니다. 정리하기 전이 더 정리되어 있었습니다.';
+});
+
+// stay still contest
+let stillStart = 0, stillRaf = 0, stillBest = 0;
+function stillLoop() { $('still-time').textContent = ((performance.now() - stillStart) / 1000).toFixed(1) + '초'; stillRaf = requestAnimationFrame(stillLoop); }
+function stillEnd() {
+  if (!stillStart) return;
+  const t = (performance.now() - stillStart) / 1000;
+  if (t < 0.4) return; // ignore the click that started it
+  cancelAnimationFrame(stillRaf); stillStart = 0;
+  stillBest = Math.max(stillBest, t);
+  $('still-time').textContent = t.toFixed(1) + '초';
+  $('still-out').textContent = `움직이셨습니다. 기록 ${t.toFixed(1)}초 · 최고 기록 ${stillBest.toFixed(1)}초 · 상품 없음`;
+  $('still-btn').textContent = '다시 도전';
+}
+$('still-btn').addEventListener('click', () => {
+  stillStart = performance.now();
+  $('still-out').textContent = '가만히 계십시오…';
+  stillLoop();
+});
+['pointermove', 'keydown', 'wheel', 'touchstart'].forEach(ev => document.addEventListener(ev, stillEnd, { passive: true }));
+
+// echo
+$('echo-btn').addEventListener('click', () => {
+  const t = $('echo-in').value.trim() || '야호';
+  const box = $('echoes'); box.innerHTML = '';
+  const last = t.slice(-2);
+  const lines = [t, last + '…', last.slice(-1) + '…', '…', '(산이 대답을 귀찮아합니다)'];
+  lines.forEach((l, i) => setTimeout(() => {
+    const d = document.createElement('div'); d.textContent = l; d.style.opacity = 1 - i * .18; box.appendChild(d);
+  }, i * 600));
+});
+
+// karaoke
+const karaokeNotes = ['부르지 않으셨지만 음정이 정확했습니다.', '가사를 모르셨지만 자신감이 좋았습니다.', '옆방에서 박수를 쳤습니다. 옆방은 없습니다.', '마이크가 없어서 공단이 상상으로 채점했습니다.', '탬버린 점수가 반영되었습니다.'];
+$('karaoke').addEventListener('click', () => {
+  const s = pick([100, 100, 100, 87, 99, 3, 0]);
+  $('karaoke-out').textContent = `${s}점! ${pick(karaokeNotes)}`;
+});
+
+// palm reading
+const palms = [
+  '생명선이 깁니다. 손바닥 길이만큼 깁니다.',
+  '손금이 있습니다. 대부분의 사람이 그렇습니다.',
+  '재물선이 보입니다. 아마 주름입니다.',
+  '앞으로 손을 자주 사용하시게 됩니다.',
+  '손금에 핫도그 모양이 있습니다. 서식 제26호와 관련 있어 보입니다.',
+  '손이 화면에 닿아 지문이 묻었습니다. 화면을 닦으십시오.',
+];
+$('palm').addEventListener('click', () => { $('palm-out').textContent = pick(palms); });
+
+// spin button
+let spinDeg = 0;
+$('spin').addEventListener('click', () => {
+  spinDeg += 15;
+  $('spin').style.transform = `rotate(${spinDeg}deg)`;
+  $('spin-out').textContent = spinDeg % 360 === 0
+    ? `${spinDeg}° · 한 바퀴 돌아 처음과 같아졌습니다. 축하합니다.`
+    : `${spinDeg}°`;
+});
+
+// paint
+$('paint-btn').addEventListener('click', () => {
+  const want = $('paint-pick').value;
+  const n = parseInt(want.slice(1), 16);
+  const inv = '#' + (0xffffff ^ n).toString(16).padStart(6, '0');
+  $('swatch').style.background = inv;
+  $('paint-out').textContent = `요청하신 색 ${want} 대신 정반대 색 ${inv}(으)로 칠했습니다. 도색팀은 만족합니다.`;
+});
+
+// gravity
+$('gravity').addEventListener('click', () => {
+  const hs = document.querySelectorAll('.wrap h2');
+  hs.forEach(h => { h.style.transform = `translateY(${20 + Math.random() * 30}px) rotate(${Math.random() * 30 - 15}deg)`; });
+  $('gravity').textContent = '중력 작동 중…';
+  setTimeout(() => { hs.forEach(h => { h.style.transform = ''; }); $('gravity').textContent = '중력 켜기'; }, 3000);
+});
+
+// translator
+$('tr-btn').addEventListener('click', () => {
+  const sy = '쓸데없음';
+  let k = 0;
+  const out = [...$('tr-in').value].map(c => /[가-힣a-zA-Z0-9]/.test(c) ? sy[k++ % 4] : c).join('');
+  $('tr-out').textContent = `번역 결과: ${out || '쓸데없음'} · 의미 보존율 100%`;
+});
+
+// nested boxes
+let boxes = 0;
+const boxNotes = ['안에 상자가 있습니다.', '안에 더 작은 상자가 있습니다.', '안에 상자가 있습니다. 포장재가 훌륭합니다.', '안에 상자가 있습니다. 거의 다 왔습니다 (아마도).', '안에 상자가 있습니다. 상자 안의 상자 안의…'];
+$('box-open').addEventListener('click', () => {
+  boxes++;
+  $('box-icon').style.fontSize = Math.max(14, 48 - boxes * 2) + 'px';
+  $('box-out').textContent = boxes % 25 === 0
+    ? `개봉한 상자 ${boxes}개 · 드디어! 안에 쪽지가 있습니다: "상자를 열어 주셔서 감사합니다." 쪽지 밑에 상자가 있습니다.`
+    : `개봉한 상자 ${boxes}개 · ${pick(boxNotes)}`;
+  if (boxes % 25 === 0) $('box-icon').style.fontSize = '48px';
+});
+
+// time travel
+let trips = 0;
+$('travel').addEventListener('click', () => {
+  $('travel').disabled = true;
+  $('travel-out').textContent = '시간 여행 중… 시공간이 1초만큼 휘어지고 있습니다…';
+  setTimeout(() => {
+    trips++;
+    $('travel').disabled = false;
+    $('travel-out').textContent = `도착했습니다! 1초 뒤의 미래입니다. 주변이 똑같아 보이는 것은 정상입니다. 여행 횟수 ${trips}회`;
+  }, 1000);
+});
+
+// queue
+let qTimer = null;
+const people = ['🧍', '🧍‍♀️', '🧍‍♂️', '🧑‍🦯', '🐕', '🦆'];
+function renderQueue(ahead) {
+  const q = $('queue'); q.innerHTML = '<span class="desk">🏢</span>';
+  for (let i = 0; i < ahead; i++) { const s = document.createElement('span'); s.textContent = pick(people); q.appendChild(s); }
+  const me = document.createElement('span'); me.className = 'me'; me.textContent = '🧍'; q.appendChild(me);
+}
+renderQueue(5);
+$('queue-btn').addEventListener('click', () => {
+  clearInterval(qTimer);
+  let ahead = 5, cuts = 0;
+  renderQueue(ahead);
+  $('queue-out').textContent = '줄을 섰습니다. 앞에 5명.';
+  qTimer = setInterval(() => {
+    if (Math.random() < .55) { ahead = Math.max(0, ahead - 1); }
+    else { ahead++; cuts++; }
+    if (ahead === 0) {
+      clearInterval(qTimer);
+      $('queue-out').textContent = `드디어 귀하 차례입니다! 창구 직원: "점심시간입니다." (새치기 ${cuts}회)`;
+    } else {
+      $('queue-out').textContent = `앞에 ${ahead}명 · 새치기 ${cuts}회`;
+    }
+    renderQueue(ahead);
+  }, 900);
+});
+
+// parrot
+$('parrot-btn').addEventListener('click', () => {
+  const t = $('parrot-in').value.trim() || '안녕';
+  const chars = [...t];
+  for (let i = chars.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [chars[i], chars[j]] = [chars[j], chars[i]]; }
+  const r = Math.random();
+  const said = r < .3 ? '깍!' : r < .6 ? chars.join('') : `${chars.join('')} ${chars.join('')}! 깍!`;
+  $('parrot-out').textContent = `🦜 "${said}" · 앵무새가 열심히 따라 했습니다.`;
+});
+
+// emergency exit → back to the top
+$('exit-door').addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  setTimeout(() => {
+    const lede = document.querySelector('.lede');
+    if (!lede.dataset.orig) lede.dataset.orig = lede.textContent;
+    lede.textContent = '비상 출구는 입구와 연결되어 있습니다. 다시 오신 것을 환영합니다.';
+    setTimeout(() => { lede.textContent = lede.dataset.orig; }, 5000);
+  }, 400);
+});
+
+// diary
+$('diary-save').addEventListener('click', () => {
+  const t = $('diary').value.trim();
+  if (!t) { $('diary-out').textContent = '빈 일기도 소중합니다. 저장했습니다. 사실 저장할 게 없었습니다.'; return; }
+  $('diary').value = '';
+  $('diary-out').textContent = `안전하게 보관했습니다. 너무 안전해서 아무도 꺼낼 수 없습니다. (글자 ${[...t].length}자 영구 보관 · 열람 불가)`;
+});
+
+// find the real button
+(function () {
+  const realIdx = Math.floor(Math.random() * 30);
+  for (let i = 0; i < 30; i++) {
+    const b = document.createElement('button');
+    b.textContent = i === realIdx ? '진짜' : '가짜';
+    b.addEventListener('click', () => {
+      $('fakes-out').textContent = i === realIdx
+        ? '찾으셨습니다! 진짜 버튼입니다. 진짜로 아무 기능이 없습니다.'
+        : `가짜 버튼입니다. 가짜인 것만은 진짜입니다.`;
+    });
+    $('fakes').appendChild(b);
+  }
+})();
+
+// spectator pong
+(function () {
+  const cv = $('pong'), c = cv.getContext('2d'), W = cv.width, H = cv.height;
+  let bx = W / 2, by = H / 2, vx = 4, vy = 2.6, ly = H / 2, ry = H / 2, rally = 0;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame() {
+    bx += vx; by += vy;
+    if (by < 6 || by > H - 6) vy = -vy;
+    if (bx < 22 || bx > W - 22) { vx = -vx * (1 + Math.random() * .02); vy += (Math.random() - .5) * 1.5; rally++; if (Math.abs(vx) > 11) vx = Math.sign(vx) * 4; $('pong-out').textContent = `점수 0 : 0 · 랠리 ${rally.toLocaleString('ko-KR')}회 · 둘 다 지치지 않습니다`; }
+    ly += (by - ly) * .2; ry += (by - ry) * .2;
+    const ink = cssVar('--ink'), acc = cssVar('--accent');
+    c.clearRect(0, 0, W, H);
+    c.strokeStyle = ink; c.setLineDash([6, 8]); c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W / 2, H); c.stroke(); c.setLineDash([]);
+    c.fillStyle = ink; c.fillRect(8, ly - 25, 8, 50); c.fillRect(W - 16, ry - 25, 8, 50);
+    c.fillStyle = acc; c.beginPath(); c.arc(bx, by, 6, 0, Math.PI * 2); c.fill();
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  frame();
+  if (reduce) setInterval(frame, 120);
+})();
+
+// stubborn volume
+let volTimer = null;
+$('vol').addEventListener('input', e => { $('vol-out').textContent = `음량 ${e.target.value}`; clearTimeout(volTimer); });
+$('vol').addEventListener('change', () => {
+  clearTimeout(volTimer);
+  volTimer = setTimeout(() => {
+    const step = () => {
+      const v = Number($('vol').value);
+      if (v === 50) { $('vol-out').textContent = '음량 50 · 공단 권장 음량으로 돌아왔습니다. 원래 아무 소리도 없습니다.'; return; }
+      $('vol').value = v + Math.sign(50 - v);
+      $('vol-out').textContent = `음량 ${$('vol').value} · 조절기가 고집을 부리는 중`;
+      volTimer = setTimeout(step, 20);
+    };
+    step();
+  }, 600);
+});
+
+// mouse weight
+let travelled = 0, lastM = null;
+document.addEventListener('pointermove', e => {
+  if (lastM) travelled += Math.hypot(e.clientX - lastM[0], e.clientY - lastM[1]);
+  lastM = [e.clientX, e.clientY];
+  $('mweight').textContent = (80 + travelled / 50000).toFixed(3) + ' g';
+});
+
+// cafeteria
+const mains = ['어제 남은 공기밥', '김 빠진 사이다 찌개', '투명 돈가스 (보이지 않음)', '하늘에서 떨어진 핫도그', '반려돌 구이 (먹을 수 없음)', '이름 모를 볶음', '공기 샐러드'];
+const sides = ['단무지 한 조각', '단무지 반 조각', '어묵 냄새', '김치 (사진)', '숟가락 (젓가락 품절)'];
+const desserts = ['요구르트 뚜껑', '사탕 포장지', '식후 하품', '디저트 없음 (정성은 있음)'];
+$('menu-btn').addEventListener('click', () => {
+  $('menu').textContent = `오늘의 메뉴\n\n주메뉴 · ${pick(mains)}\n반찬 · ${pick(sides)}\n후식 · ${pick(desserts)}\n\n가격 · 무료 (맛도 무료)`;
+});
+
+// constellation
+(function () {
+  const cv = $('stars-cv'), c = cv.getContext('2d');
+  let pts = [];
+  function draw() {
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.strokeStyle = cssVar('--muted'); c.lineWidth = 1.5;
+    c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.stroke();
+    c.fillStyle = cssVar('--accent');
+    pts.forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2); c.fill(); });
+    if (!pts.length) { c.fillStyle = cssVar('--muted'); c.font = '14px sans-serif'; c.textAlign = 'center'; c.fillText('여기를 눌러 별을 찍으세요', cv.width / 2, cv.height / 2); }
+  }
+  cv.addEventListener('click', e => {
+    const r = cv.getBoundingClientRect();
+    pts.push([(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]);
+    draw();
+  });
+  $('stars-clear').addEventListener('click', () => { pts = []; draw(); $('stars-out').textContent = ''; });
+  const shapes = ['국자', '양말', '반려돌', '핫도그', '번호표', '코끼리 (날개 없음)', '아무것도 아닌 것'];
+  $('stars-name').addEventListener('click', () => {
+    $('stars-out').textContent = pts.length < 2
+      ? '별이 너무 적습니다. 공단은 별 하나로도 만족합니다만.'
+      : `공단 천문대가 "${pick(shapes)}자리"로 명명했습니다. 별 ${pts.length}개, 어떤 각도에서 봐도 ${pick(shapes)}처럼 안 보입니다.`;
+  });
+  draw();
+})();
+
+// yawn
+const yawnAns = { '하품했음': '전염이 확인되었습니다. 공단 내 하품 전파율 100%.', '안 했음': '아직 안 하셨군요. 하아아아아아아아암.', '지금 하는 중': '하품 중에 버튼을 누르시다니, 대단한 집중력입니다.' };
+document.querySelectorAll('.yawn').forEach(b => b.addEventListener('click', () => { $('yawn-out').textContent = yawnAns[b.textContent]; }));
+
+// mood (accent color)
+const moodNames = ['열정적인 무의미', '차분한 무의미', '상큼한 무의미', '쓸쓸한 무의미', '화사한 무의미', '수상한 무의미'];
+$('mood').addEventListener('click', () => {
+  const h = Math.floor(Math.random() * 360);
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light' || document.documentElement.dataset.theme === 'dark';
+  document.documentElement.style.setProperty('--accent', `hsl(${h} 55% ${dark ? 65 : 38}%)`);
+  $('mood-out').textContent = `분위기를 "${pick(moodNames)}"(으)로 쇄신했습니다. 업무 효율 변화 0%.`;
+});
+$('mood-reset').addEventListener('click', () => { document.documentElement.style.removeProperty('--accent'); $('mood-out').textContent = '원래 분위기로 돌아왔습니다. 원래도 무의미했습니다.'; });
+
+// more
+let mores = 0;
+const moreMsgs = ['더 없습니다.', '정말 더 없습니다.', '더… 라고 하셔도 없습니다.', '공단 창고를 뒤져 봤지만 없습니다.', '더 원하시면 채팅창에 "더"라고 입력하십시오. (효과 있음)'];
+$('more').addEventListener('click', () => {
+  $('more-out').textContent = moreMsgs[Math.min(mores++, moreMsgs.length - 1)];
+});
+
+// dice
+let diceSpin = 0;
+$('dice-btn').addEventListener('click', () => {
+  diceSpin += 720; $('dice').style.transform = `rotate(${diceSpin}deg)`;
+  const r = Math.random();
+  $('dice-out').textContent = r < .4 ? '7이 나왔습니다. 공단 주사위는 7면체입니다.'
+    : r < .7 ? '주사위가 굴러가 버렸습니다. 소파 밑에 있을 것으로 추정됩니다.'
+    : r < .9 ? `${1 + Math.floor(Math.random() * 6)}이(가) 나왔습니다. 그래서 뭘 하려고 하셨습니까?`
+    : '주사위가 모서리로 섰습니다. 공단은 이를 무승부로 처리합니다.';
+});
+
+// coin
+let coinSpin = 0;
+$('coin-flip').addEventListener('click', () => {
+  coinSpin += 1080; $('coin-g').style.transform = `rotateY(${coinSpin}deg)`;
+  const r = Math.random();
+  $('coin-flip-out').textContent = r < .3 ? '앞면입니다.' : r < .6 ? '뒷면입니다.' : r < .85 ? '옆면으로 섰습니다. 결정은 다음으로 미룹니다.' : '동전이 하늘로 올라가 돌아오지 않았습니다. 100원 손실.';
+});
+
+// personality test
+document.querySelectorAll('.mbti').forEach(b => b.addEventListener('click', () => {
+  const yes = b.textContent === '예';
+  $('mbti-out').textContent = yes
+    ? '검사 결과: ZZZZ형 (졸린 낭비가)\n\n특징: 쓸데없는 것을 끝까지 봄. 버튼이 있으면 누름.\n잘 맞는 유형: 반려돌\n추천 직업: 공단 직원'
+    : '검사 결과: ????형 (모순 탐험가)\n\n특징: 보고 있으면서 안 보고 있다고 함. 공단이 가장 아끼는 유형.\n잘 맞는 유형: 고집 센 음량 조절기\n추천 직업: 공단 감사관';
+}));
+
+// nothing alarm
+let alarmTimer = null;
+$('alarm-btn').addEventListener('click', () => {
+  clearInterval(alarmTimer);
+  let left = Math.max(1, Math.min(3600, Number($('alarm-sec').value) || 10));
+  $('alarm-out').textContent = `알람 설정 완료. ${left}초 남았습니다.`;
+  alarmTimer = setInterval(() => {
+    left--;
+    if (left <= 0) { clearInterval(alarmTimer); $('alarm-out').textContent = '⏰ 따르르릉! 알려 드립니다. 아무 일도 없습니다.'; try { sfx.beep(); } catch (e) {} }
+    else $('alarm-out').textContent = `${left}초 남았습니다. 아직 아무 일도 없습니다.`;
+  }, 1000);
+});
+
+// artificial rain
+document.querySelectorAll('.rain').forEach(b => b.addEventListener('click', () => {
+  const layer = document.createElement('div'); layer.className = 'rain-layer'; document.body.appendChild(layer);
+  for (let i = 0; i < 40; i++) {
+    const d = document.createElement('span'); d.className = 'drop'; d.textContent = b.dataset.e;
+    d.style.left = Math.random() * 100 + '%';
+    d.style.animationDuration = (1.5 + Math.random() * 1.5) + 's';
+    d.style.animationDelay = Math.random() * 1.5 + 's';
+    layer.appendChild(d);
+  }
+  setTimeout(() => layer.remove(), 4800);
+}));
+
+// quiz
+const quiz = [
+  ['공단의 주요 업무는?', ['아무것도 안 하기', '아무것도 안 하기', '아무것도 안 하기'], 'all'],
+  ['하늘에서 떨어지는 것은?', ['비', '눈', '핫도그'], 2],
+  ['코끼리는 어디에서 어디로 날아갔습니까?', ['서울에서 부산', '지구에서 지구', '날지 않았음'], 1],
+  ['반려돌의 현재 기분은?', ['행복', '슬픔', '돌'], 2],
+  ['5분만은 몇 분입니까?', ['5분', '약 1시간 30분', '영원'], 1],
+];
+let qi = 0, qscore = 0;
+function showQuiz() {
+  const [q, answers, right] = quiz[qi % quiz.length];
+  $('quiz-q').textContent = `Q${qi + 1}. ${q}`;
+  $('quiz-a').innerHTML = '';
+  answers.forEach((a, i) => {
+    const b = document.createElement('button'); b.textContent = a;
+    b.addEventListener('click', () => {
+      const ok = right === 'all' || right === i;
+      if (ok) qscore++;
+      $('quiz-out').textContent = `${ok ? '정답!' : '오답!'} 현재 ${qscore}점 · 점수는 아무 데도 쓰이지 않습니다.`;
+      qi++; showQuiz();
+    });
+    $('quiz-a').appendChild(b);
+  });
+}
+showQuiz();
+
+// piano (slightly out of tune on purpose)
+const notes = [['도', 262], ['레', 294], ['미', 330], ['파', 349], ['솔', 392], ['라', 440], ['시', 494], ['도', 523]];
+const keyMap = 'asdfghjk';
+const keyEls = notes.map(([n, f], i) => {
+  const b = document.createElement('button');
+  b.textContent = `${n}\n${keyMap[i].toUpperCase()}`;
+  const play = () => {
+    const off = f * (1 + (Math.random() - .5) * .06);
+    try { tone(off, off, .5, 'triangle'); } catch (e) {}
+    b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 150);
+  };
+  b.addEventListener('click', play); b.play = play;
+  $('keys').appendChild(b); return b;
+});
+document.addEventListener('keydown', e => {
+  if (e.repeat || /input|textarea/i.test(document.activeElement.tagName)) return;
+  const i = keyMap.indexOf(e.key.toLowerCase());
+  if (i >= 0) keyEls[i].play();
+});
+
+// shout
+let shoutLen = 1;
+$('shout').addEventListener('click', () => {
+  shoutLen = Math.min(shoutLen + 3, 200);
+  $('shout-out').textContent = '아' + 'ㅏ'.repeat(shoutLen) + '!'.repeat(Math.ceil(shoutLen / 20));
+  if (shoutLen >= 200) { $('shout-out').textContent += ' (목이 쉬었습니다. 공단 성대 수리 중)'; shoutLen = 1; }
+});
+
+// rating: every score becomes 5
+for (let i = 1; i <= 5; i++) {
+  const b = document.createElement('button'); b.textContent = '☆'; b.setAttribute('aria-label', `${i}점`);
+  b.addEventListener('click', () => {
+    [...$('rate').children].forEach(s => { s.textContent = '★'; });
+    $('rate-out').textContent = i === 5 ? '별 5개 감사합니다! 공단은 이미 알고 있었습니다.' : `${i}점을 주셨습니다. 공단 보정 시스템에 의해 5점으로 반영되었습니다. 감사합니다!`;
+  });
+  $('rate').appendChild(b);
+}
+
+// empty box appreciation
+let emptyT = 0;
+const emptyObs = new IntersectionObserver(es => { emptyObs.visible = es[0].isIntersecting; });
+emptyObs.observe($('empty-box'));
+setInterval(() => {
+  if (!emptyObs.visible) return;
+  emptyT++;
+  $('empty-out').textContent = `감상 시간 ${emptyT}초` + (emptyT > 10 ? ' · 빈칸의 깊이를 이해하기 시작하셨습니다' : '');
+}, 1000);
+
+// black hole
+$('hole-btn').addEventListener('click', () => {
+  const w = document.querySelector('.wrap');
+  w.classList.add('sucked');
+  $('hole-btn').textContent = '빨아들이는 중…';
+  setTimeout(() => { w.classList.remove('sucked'); $('hole-btn').textContent = '빨아들이기'; }, 3000);
+});
+
+// eternal loading tips
+const loadTips = [
+  '로딩 팁: 로딩은 끝나지 않습니다.',
+  '로딩 팁: 기다리는 동안 물을 드십시오. (서식 제39호 참조)',
+  '로딩 팁: 이 문구를 다 읽으셨다면 로딩이 진행되지 않았다는 뜻입니다.',
+  '로딩 팁: 새로고침해도 처음부터 다시 로딩합니다.',
+  '로딩 팁: 무엇을 로딩하는지는 공단도 모릅니다.',
+  '로딩 팁: 빙글빙글 도는 원을 오래 보면 어지럽습니다.',
+];
+let tipI = 0;
+setInterval(() => { $('load-tip').textContent = loadTips[tipI++ % loadTips.length]; }, 3500);
+$('load-tip').textContent = loadTips[tipI++];
+
+// resignation
+const resignReplies = ['반려되었습니다. 사유: 사유가 타당함.', '반려되었습니다. 결재권자가 낮잠 중입니다.', '접수되었습니다. 처리 예정일: 미정. 그동안 계속 근무하십시오.', '반려되었습니다. 사직서 양식이 공단 양식(서식 제83호)과 일치합니다. 너무 일치합니다.', '수리되었습니다! 그리고 재임용되었습니다.'];
+$('resign-btn').addEventListener('click', () => {
+  const r = $('resign-in').value.trim();
+  $('resign-out').textContent = r ? `사유 "${r}" — ${pick(resignReplies)}` : '사유가 없는 사직은 받지 않습니다. 사유가 있어도 잘 받지 않습니다.';
+});
+
+// plant
+const plantStages = [['🌱', '싹이 났습니다.'], ['🌿', '자라고 있습니다.'], ['🪴', '화분다워졌습니다.'], ['🌷', '꽃이 피었습니다!'], ['🌳', '나무가 되었습니다. 화분이 좁아 보입니다.'], ['🪵', '너무 자라서 공단 시설팀이 베었습니다.'], ['🌱', '그루터기에서 다시 싹이 났습니다. 처음으로 돌아왔습니다.']];
+let waters = 0;
+$('water-btn').addEventListener('click', () => {
+  waters++;
+  const [e, msg] = plantStages[Math.floor(waters / 3) % plantStages.length];
+  $('plant').textContent = e;
+  $('plant-out').textContent = `물 준 횟수 ${waters}회 · ${msg}`;
+});
+
+// flip
+$('flip-btn').addEventListener('click', () => {
+  const w = document.querySelector('.wrap');
+  w.classList.add('flipped');
+  setTimeout(() => w.classList.remove('flipped'), 5000);
+});
+
+// gacha
+const gachaPool = [['N', '먼지 한 톨'], ['N', '빈 봉지'], ['N', '영수증 (구매 내역 없음)'], ['R', '반쯤 남은 지우개'], ['R', '코끼리 털 (출처 불명)'], ['SR', '핫도그 꼬치 (핫도그 없음)'], ['SSR', '아주 반짝이는 먼지'], ['UR', '공단 직원의 진심 (보이지 않음)']];
+const bag = [];
+$('gacha').addEventListener('click', () => {
+  const r = Math.random();
+  const item = r < .55 ? gachaPool[Math.floor(Math.random() * 3)] : r < .8 ? gachaPool[3 + Math.floor(Math.random() * 2)] : r < .93 ? gachaPool[5] : r < .99 ? gachaPool[6] : gachaPool[7];
+  bag.push(item[1]);
+  $('gacha-out').textContent = `[${item[0]}] ${item[1]} 획득!` + (item[0] === 'UR' ? ' 축하합니다! 최고 등급입니다. 쓸 데는 없습니다.' : '');
+  $('gacha-bag').textContent = `보관함 ${bag.length}개: ${bag.slice(-6).join(', ')}${bag.length > 6 ? ' …' : ''}`;
+});
+
+// alien signal
+const alienMsgs = ['"안녕하세요. 지구에서 지구로 날아간 코끼리를 보셨습니까?"', '"우리 행성에도 쓸데없음 관리공단이 있습니다. 협력을 제안합니다."', '"핫도그를 잘못 떨어뜨렸습니다. 돌려주십시오."', '"신호 테스트 중입니다. 신호 테스트 중입니다."', '"이 메시지는 아무 의미가 없습니다. 우주 공용어로 쓸데없음."'];
+$('alien').addEventListener('click', () => {
+  let dots = '';
+  const box = $('alien-out');
+  box.textContent = '수신 중';
+  $('alien').disabled = true;
+  let n = 0;
+  const iv = setInterval(() => {
+    dots += Math.random() < .5 ? '·' : '—';
+    box.textContent = `수신 중 ${dots}`;
+    try { tone(Math.random() < .5 ? 880 : 660, 700, .08, 'sine'); } catch (e) {}
+    if (++n > 14) {
+      clearInterval(iv); $('alien').disabled = false;
+      box.textContent = `수신 신호: ${dots}\n\n해독 결과: ${pick(alienMsgs)}\n해독 정확도: 대충`;
+    }
+  }, 160);
+});
+
+// nap mode
+$('sleep-btn').addEventListener('click', () => {
+  const s = document.createElement('div');
+  s.className = 'sleep'; s.textContent = 'Zzz… (눌러서 깨우기)';
+  document.body.appendChild(s);
+  requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+  const t0 = Date.now();
+  s.addEventListener('click', () => {
+    s.remove();
+    const secs = Math.round((Date.now() - t0) / 1000);
+    $('sleep-out').textContent = `공단이 ${secs}초 잤습니다. ${secs < 10 ? '너무 빨리 깨우셨습니다. 공단이 서운해합니다.' : '개운해졌습니다. 업무 효율은 그대로입니다.'}`;
+  });
+});
+
+// hold breath
+let breathStart = 0, breathRaf = 0;
+function breathLoop() {
+  const t = (performance.now() - breathStart) / 1000;
+  $('breath-t').textContent = t.toFixed(1) + '초';
+  if (t > 15) $('breath-out').textContent = '이제 숨 쉬십시오. 기록보다 숨이 중요합니다.';
+  breathRaf = requestAnimationFrame(breathLoop);
+}
+$('breath-btn').addEventListener('click', () => {
+  if (!breathStart) {
+    breathStart = performance.now(); $('breath-btn').textContent = '숨 쉬었음';
+    $('breath-out').textContent = '참는 중… (공단은 믿습니다)'; breathLoop();
+  } else {
+    cancelAnimationFrame(breathRaf);
+    const t = (performance.now() - breathStart) / 1000; breathStart = 0;
+    $('breath-btn').textContent = '다시 시작';
+    $('breath-out').textContent = `${t.toFixed(1)}초 참으셨습니다. 공단 공식 기록으로 인정하지 않습니다. 증거가 없습니다.`;
+  }
+});
+
+// hotdog cursor
+document.documentElement.style.setProperty('--hd-cursor',
+  `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='26' font-size='26'>🌭</text></svg>")}") 6 6`);
+$('hd-btn').addEventListener('click', () => {
+  const on = document.body.classList.toggle('hotdog-cursor');
+  $('hd-btn').textContent = on ? '핫도그 커서 끄기' : '핫도그 커서 켜기';
+});
+
+// cookie factory
+let cookies = 0;
+$('cookie').addEventListener('click', () => {
+  cookies += 0.001;
+  $('cookies').textContent = cookies.toFixed(3) + '개';
+  if (Math.abs(cookies - 0.01) < 1e-9) $('cookie-out').textContent = '쿠키 부스러기 10개 분량을 생산했습니다. 축하합니다.';
+});
+$('upgrade').addEventListener('click', () => {
+  const need = 1000000 - cookies;
+  $('cookie-out').textContent = `쿠키가 부족합니다. ${need.toLocaleString('ko-KR', { maximumFractionDigits: 3 })}개 더 필요합니다. 약 ${Math.ceil(need / 0.001).toLocaleString('ko-KR')}번 더 누르십시오.`;
+});
+
+// mirror
+const mirrorAns = ['거울이 대답합니다: "지금 그 질문을 한 분입니다."', '거울이 대답합니다: "거울입니다. 저는 비추기만 합니다."', '거울이 대답합니다: "이 사이트입니다. 그런데 거기 계속 계시는 분도…"', '거울이 대답하지 않습니다. 거울에 김이 서렸습니다.', '거울이 대답합니다: "반려돌입니다. 아무것도 안 하거든요." 반려돌이 상처받았습니다.'];
+$('mirror').addEventListener('click', () => { $('mirror-out').textContent = pick(mirrorAns); });
+
+// pinwheel
+let windSpeed = 0, pinAngle = 0, lastWind = null;
+document.addEventListener('pointermove', e => {
+  if (lastWind) windSpeed = Math.min(40, windSpeed + Math.hypot(e.clientX - lastWind[0], e.clientY - lastWind[1]) / 60);
+  lastWind = [e.clientX, e.clientY];
+});
+setInterval(() => {
+  windSpeed *= 0.92;
+  pinAngle += windSpeed * 6;
+  $('pinwheel').style.transform = `rotate(${pinAngle}deg)`;
+  $('wind').textContent = `풍속 ${windSpeed.toFixed(1)} m/s` + (windSpeed > 20 ? ' · 강풍! 바람개비가 신났습니다' : '');
+}, 50);
+
+// newspaper
+const heads = ['공단, 오늘도 아무 일 없어', '하늘에서 핫도그 낙하… 목격자 "맛있었다"', '코끼리, 지구에서 지구로 비행 성공… "별로 달라진 것 없어"', '반려돌, 3년째 같은 자리… 전문가 "건강하다"', '번호표 호출 순서 거꾸로… 시민들 "익숙하다"', '공단 계산기 2+2를 "대략 많음"으로 계산… 공단 "정확하다"'];
+const subs = ['관계자는 "특별히 할 말 없다"고 밝혔다.', '공단은 추가 조사 계획이 없다고 전했다.', '자세한 내용은 없다.', '이 기사는 끝까지 읽어도 내용이 늘지 않는다.'];
+$('news-btn').addEventListener('click', () => {
+  const d = new Date();
+  $('news').textContent = `공단 일보 · ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 · 제${Math.floor(Math.random() * 9000 + 1000)}호\n\n■ ${pick(heads)}\n${pick(subs)}\n\n■ ${pick(heads)}\n${pick(subs)}\n\n날씨: 서식 제22호 참조 · 구독료: 없음 · 구독: 깐퓨`;
+});
+
+// wishes
+let wishNo = 8000000000 + Math.floor(Math.random() * 1000000);
+$('wish-btn').addEventListener('click', () => {
+  const w = $('wish-in').value.trim();
+  wishNo++;
+  $('wish-out').textContent = w
+    ? `"${w}" 소원이 접수되었습니다. 대기 순번 ${wishNo.toLocaleString('ko-KR')}번. 앞 순번 소원: "핫도그 한 개 더".`
+    : '빈 소원이 접수되었습니다. 이미 이루어졌습니다. 축하합니다.';
+  $('wish-in').value = '';
+});
+
+// endless stairs
+let stairs = 0;
+$('stair').addEventListener('click', () => {
+  stairs++;
+  const m = stairs * 0.17;
+  const everest = 8849;
+  $('stair-out').textContent = `${stairs.toLocaleString('ko-KR')}칸 · ${m.toFixed(2)} m · 에베레스트(8,849 m)까지 ${Math.max(0, everest - m).toFixed(2)} m` + (stairs % 50 === 0 ? ' · 숨이 찹니다. 물 드십시오.' : '');
+});
+
+// refill bubble wrap
+$('refill').addEventListener('click', () => {
+  document.querySelectorAll('.bubble.popped').forEach(b => b.classList.remove('popped'));
+  left = 60;
+  $('pop-note').textContent = '남은 뽁뽁이 60개. 다 터뜨려도 아무 일도 일어나지 않습니다.';
+  $('refill-out').textContent = '뽁뽁이 60개를 새로 채웠습니다. 서식 제6호로 가서 다시 터뜨리십시오.';
+});
+
+// lunch decider
+const lunchSteps = ['한식…?', '중식…?', '일식…?', '양식…?', '분식…?'];
+$('lunch').addEventListener('click', () => {
+  let i = 0;
+  $('lunch').disabled = true;
+  const iv = setInterval(() => {
+    $('lunch-out').textContent = lunchSteps[i % lunchSteps.length];
+    if (++i > 12) {
+      clearInterval(iv); $('lunch').disabled = false;
+      $('lunch-out').textContent = pick(['결정했습니다: 아무거나.', '결정했습니다: 아무거나 말고 아무거나.', '결정했습니다: 어제 먹은 거.', '결정했습니다: 하늘에서 떨어지는 핫도그.', '결정했습니다: 고민하다 보니 저녁 시간입니다.']);
+    }
+  }, 120);
+});
+
+// 100th celebration
+$('party').addEventListener('click', () => {
+  const layer = document.createElement('div'); layer.className = 'rain-layer'; document.body.appendChild(layer);
+  const colors = ['#c8322b', '#2f6b4f', '#e2b23a', '#3a6fd8', '#d85aa8', '#7cc6a0'];
+  for (let i = 0; i < 150; i++) {
+    const c = document.createElement('span'); c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = pick(colors);
+    c.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+    c.style.animationDelay = Math.random() * 1.2 + 's';
+    layer.appendChild(c);
+  }
+  setTimeout(() => layer.remove(), 6000);
+  try { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, f, .25, 'triangle'), i * 140)); } catch (e) {}
+  $('party-out').textContent = '🎉 축하합니다! 쓸데없는 창구 100개 달성! 이 업적은 어디에도 기록되지 않습니다.';
+});
+
+// claps
+let claps = 0;
+const clapWords = ['짝', '짝짝', '짝짝짝', '(기립 박수)', '(직원 1명이 졸다가 박수)', '(박수가 형식적으로 변함)'];
+$('clap').addEventListener('click', () => {
+  claps++;
+  $('clap-out').textContent = `${clapWords[Math.min(claps - 1, clapWords.length - 1)]} · 누적 박수 ${claps}회`;
+});
+</script>
+</body>
+</html>
